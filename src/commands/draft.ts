@@ -5,6 +5,7 @@ import {
   type DraftPicksQuery,
   validateDraftPicksQuery,
 } from "../cfbd/query-builders-analytics";
+import { QueryValidationError } from "../errors";
 import type { CommandRuntime } from "../runtime";
 import { runEndpoint } from "../runtime";
 import {
@@ -18,6 +19,7 @@ import {
   localFilters,
   numberMatches,
   parseNonNegativeInteger,
+  parseNumber,
   validateOrderedRange,
   valueAt,
 } from "./local-filters";
@@ -70,6 +72,10 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
   const picks = draft
     .command("picks")
     .description("Retrieve historical NFL draft picks")
+    .option("--min-height <number>", "Local filter: minimum provider height (inclusive)", parseNumber)
+    .option("--max-height <number>", "Local filter: maximum provider height (inclusive)", parseNumber)
+    .option("--min-weight <number>", "Local filter: minimum provider weight (inclusive)", parseNumber)
+    .option("--max-weight <number>", "Local filter: maximum provider weight (inclusive)", parseNumber)
     .option("--name <text>", "Local filter: case-insensitive player name substring")
     .option("--conference <value>", "College conference")
     .option("--position <value>", "Position category")
@@ -85,19 +91,29 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
       "\nAll filters are optional.\n\nExamples:\n  fbs draft picks --year 2025\n  fbs draft picks --school \"Florida State\" --position QB\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { name, round, minOverall, maxOverall, ...options } = suppliedOptions<
+      const { name, round, minOverall, maxOverall, minHeight, maxHeight, minWeight, maxWeight, ...options } = suppliedOptions<
         Partial<DraftPicksQuery> & {
           name?: string;
           round?: number;
           minOverall?: number;
           maxOverall?: number;
+          minHeight?: number;
+          maxHeight?: number;
+          minWeight?: number;
+          maxWeight?: number;
         }
       >(command);
       validateOrderedRange(minOverall, maxOverall, "min-overall", "max-overall");
-      const filters = localFilters({ name, round, minOverall, maxOverall });
+      const filters = localFilters({ name, round, minOverall, maxOverall,
+        minHeight, maxHeight, minWeight, maxWeight });
       const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const rawQuery = buildDraftPicksQuery(options);
       await withCommandContext("draft picks", rawQuery, async () => {
+        if ([minHeight, maxHeight, minWeight, maxWeight].some(value => value !== undefined && value < 0)) {
+          throw new QueryValidationError("Height and weight bounds must be non-negative.");
+        }
+        validateOrderedRange(minHeight, maxHeight, "min-height", "max-height");
+        validateOrderedRange(minWeight, maxWeight, "min-weight", "max-weight");
         const query = validateDraftPicksQuery(rawQuery);
         await runEndpoint(runtime, {
           command: "draft picks",
@@ -114,6 +130,8 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
                 (nameSearch === undefined ||
                   (typeof row.name === "string" && row.name.toLowerCase().includes(nameSearch))) &&
                 (filters?.round === undefined || valueAt(row, "round") === filters.round) &&
+                numberMatches(valueAt(row, "height"), minHeight, maxHeight) &&
+                numberMatches(valueAt(row, "weight"), minWeight, maxWeight) &&
                 numberMatches(
                   valueAt(row, "overall"),
                   filters?.minOverall as number | undefined,
