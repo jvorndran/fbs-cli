@@ -112,7 +112,7 @@ Recruiting players `--name TEXT` is a trimmed, case-insensitive literal substrin
 | `fbs playoffs cfp games` | `--year`, `--round` |
 | `fbs draft teams` | None. |
 | `fbs draft positions` | None. |
-| `fbs draft picks` | `--name`, `--year`, `--team`, `--school`, `--conference`, `--position`, `--round`, `--min-overall`, `--max-overall`, `--min-height`, `--max-height`, `--min-weight`, `--max-weight` |
+| `fbs draft picks` | `--name`, `--year`, `--team`, `--school`, `--conference`, `--position`, `--round`, `--min-overall`, `--max-overall`, `--min-height`, `--max-height`, `--min-weight`, `--max-weight`, `--min-pre-draft-grade`, `--max-pre-draft-grade` |
 | `fbs coaches` | `--first-name`, `--last-name`, `--min-year`, `--max-year`, `--team`, `--year` |
 | `fbs coaches profile` | `--coach-id` |
 | `fbs coaches seasons` | `--coach-id`, `--min-year`, `--max-year`, `--team`, `--year`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
@@ -175,3 +175,5 @@ Use `fbs player returning --year 2026 --min-total-ppa 0 --max-total-passing-ppa 
 Use `fbs recruiting players --year 2026 --position LB --min-height 72 --min-weight 200` to select recruits by provider-reported height and weight. Inclusive `--min-height`/`--max-height` and `--min-weight`/`--max-weight` accept finite non-negative numbers in the provider's original units, with no conversion or rounding. They combine with name, star, rating and ranking filters and provider scopes. Missing height or weight fails only an active bound on that field; zero and provider order are preserved. Bounds appear in `filters`, never in the single `/recruiting/players` query, and `count` reflects matches. Reversed ranges fail before a request; year or team remains required.
 
 Use `fbs draft picks --year 2026 --position LB --min-height 72 --min-weight 200` to select draft picks by provider-reported height and weight. Inclusive `--min-height`/`--max-height` and `--min-weight`/`--max-weight` accept finite non-negative numbers in the provider's original units, with no conversion or rounding. They combine with name, round and overall-pick filters and provider scopes. Missing measurements fail only active bounds on that field; zero, IDs and provider order are preserved. Bounds appear in `filters`, never in the single `/draft/picks` query, and `count` reflects matches. Reversed ranges fail before a request.
+
+Use `fbs draft picks --year 2026 --min-pre-draft-grade 6 --max-pre-draft-grade 7` to select picks by the provider's reported pre-draft grade. Bounds are inclusive finite numbers in the original grading scale; no conversion, rounding or assumed scale limits are applied. Missing grades fail only active grade bounds. Combine these local filters with name, round, overall-pick, height and weight filters and provider scopes. Applied values appear in `filters`, never in the single `/draft/picks` request. Provider order, IDs, zero and full precision are preserved. Reversed ranges fail before a request.

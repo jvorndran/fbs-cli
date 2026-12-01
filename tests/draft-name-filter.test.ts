@@ -81,6 +81,6 @@ describe("draft pick name search", () => {
     const draft = createProgram().commands.find((c) => c.name() === "draft")!;
     const command = draft.commands.find((c) => c.name() === "picks")!;
     expect(command.helpInformation()).toContain("--name");
-    expect(command.helpInformation()).toContain("name substring");
+    expect(command.helpInformation().replace(/\s+/gu, " ")).toContain("name substring");
   });
 });
