@@ -72,6 +72,8 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
   const picks = draft
     .command("picks")
     .description("Retrieve historical NFL draft picks")
+    .option("--min-pre-draft-grade <number>", "Local filter: minimum pre-draft grade (inclusive)", parseNumber)
+    .option("--max-pre-draft-grade <number>", "Local filter: maximum pre-draft grade (inclusive)", parseNumber)
     .option("--min-height <number>", "Local filter: minimum provider height (inclusive)", parseNumber)
     .option("--max-height <number>", "Local filter: maximum provider height (inclusive)", parseNumber)
     .option("--min-weight <number>", "Local filter: minimum provider weight (inclusive)", parseNumber)
@@ -91,7 +93,8 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
       "\nAll filters are optional.\n\nExamples:\n  fbs draft picks --year 2025\n  fbs draft picks --school \"Florida State\" --position QB\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { name, round, minOverall, maxOverall, minHeight, maxHeight, minWeight, maxWeight, ...options } = suppliedOptions<
+      const { name, round, minOverall, maxOverall, minHeight, maxHeight, minWeight, maxWeight,
+        minPreDraftGrade, maxPreDraftGrade, ...options } = suppliedOptions<
         Partial<DraftPicksQuery> & {
           name?: string;
           round?: number;
@@ -101,11 +104,13 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
           maxHeight?: number;
           minWeight?: number;
           maxWeight?: number;
+          minPreDraftGrade?: number;
+          maxPreDraftGrade?: number;
         }
       >(command);
       validateOrderedRange(minOverall, maxOverall, "min-overall", "max-overall");
       const filters = localFilters({ name, round, minOverall, maxOverall,
-        minHeight, maxHeight, minWeight, maxWeight });
+        minHeight, maxHeight, minWeight, maxWeight, minPreDraftGrade, maxPreDraftGrade });
       const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const rawQuery = buildDraftPicksQuery(options);
       await withCommandContext("draft picks", rawQuery, async () => {
@@ -114,6 +119,7 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
         }
         validateOrderedRange(minHeight, maxHeight, "min-height", "max-height");
         validateOrderedRange(minWeight, maxWeight, "min-weight", "max-weight");
+        validateOrderedRange(minPreDraftGrade, maxPreDraftGrade, "min-pre-draft-grade", "max-pre-draft-grade");
         const query = validateDraftPicksQuery(rawQuery);
         await runEndpoint(runtime, {
           command: "draft picks",
@@ -132,6 +138,7 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
                 (filters?.round === undefined || valueAt(row, "round") === filters.round) &&
                 numberMatches(valueAt(row, "height"), minHeight, maxHeight) &&
                 numberMatches(valueAt(row, "weight"), minWeight, maxWeight) &&
+                numberMatches(valueAt(row, "pre_draft_grade"), minPreDraftGrade, maxPreDraftGrade) &&
                 numberMatches(
                   valueAt(row, "overall"),
                   filters?.minOverall as number | undefined,
