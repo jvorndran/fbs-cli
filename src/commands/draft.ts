@@ -72,6 +72,10 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
   const picks = draft
     .command("picks")
     .description("Retrieve historical NFL draft picks")
+    .option("--min-pre-draft-ranking <number>", "Local filter: minimum pre-draft ranking (inclusive)", parseNonNegativeInteger)
+    .option("--max-pre-draft-ranking <number>", "Local filter: maximum pre-draft ranking (inclusive)", parseNonNegativeInteger)
+    .option("--min-pre-draft-position-ranking <number>", "Local filter: minimum pre-draft position ranking (inclusive)", parseNonNegativeInteger)
+    .option("--max-pre-draft-position-ranking <number>", "Local filter: maximum pre-draft position ranking (inclusive)", parseNonNegativeInteger)
     .option("--min-pre-draft-grade <number>", "Local filter: minimum pre-draft grade (inclusive)", parseNumber)
     .option("--max-pre-draft-grade <number>", "Local filter: maximum pre-draft grade (inclusive)", parseNumber)
     .option("--min-height <number>", "Local filter: minimum provider height (inclusive)", parseNumber)
@@ -94,7 +98,8 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
     )
     .action(async (_options: unknown, command: Command) => {
       const { name, round, minOverall, maxOverall, minHeight, maxHeight, minWeight, maxWeight,
-        minPreDraftGrade, maxPreDraftGrade, ...options } = suppliedOptions<
+        minPreDraftGrade, maxPreDraftGrade, minPreDraftRanking, maxPreDraftRanking,
+        minPreDraftPositionRanking, maxPreDraftPositionRanking, ...options } = suppliedOptions<
         Partial<DraftPicksQuery> & {
           name?: string;
           round?: number;
@@ -104,13 +109,18 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
           maxHeight?: number;
           minWeight?: number;
           maxWeight?: number;
+          minPreDraftRanking?: number;
+          maxPreDraftRanking?: number;
+          minPreDraftPositionRanking?: number;
+          maxPreDraftPositionRanking?: number;
           minPreDraftGrade?: number;
           maxPreDraftGrade?: number;
         }
       >(command);
       validateOrderedRange(minOverall, maxOverall, "min-overall", "max-overall");
       const filters = localFilters({ name, round, minOverall, maxOverall,
-        minHeight, maxHeight, minWeight, maxWeight, minPreDraftGrade, maxPreDraftGrade });
+        minHeight, maxHeight, minWeight, maxWeight, minPreDraftGrade, maxPreDraftGrade, minPreDraftRanking, maxPreDraftRanking,
+        minPreDraftPositionRanking, maxPreDraftPositionRanking });
       const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const rawQuery = buildDraftPicksQuery(options);
       await withCommandContext("draft picks", rawQuery, async () => {
@@ -120,6 +130,8 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
         validateOrderedRange(minHeight, maxHeight, "min-height", "max-height");
         validateOrderedRange(minWeight, maxWeight, "min-weight", "max-weight");
         validateOrderedRange(minPreDraftGrade, maxPreDraftGrade, "min-pre-draft-grade", "max-pre-draft-grade");
+        validateOrderedRange(minPreDraftRanking, maxPreDraftRanking, "min-pre-draft-ranking", "max-pre-draft-ranking");
+        validateOrderedRange(minPreDraftPositionRanking, maxPreDraftPositionRanking, "min-pre-draft-position-ranking", "max-pre-draft-position-ranking");
         const query = validateDraftPicksQuery(rawQuery);
         await runEndpoint(runtime, {
           command: "draft picks",
@@ -138,6 +150,8 @@ function registerPicks(draft: Command, runtime: CommandRuntime): void {
                 (filters?.round === undefined || valueAt(row, "round") === filters.round) &&
                 numberMatches(valueAt(row, "height"), minHeight, maxHeight) &&
                 numberMatches(valueAt(row, "weight"), minWeight, maxWeight) &&
+                numberMatches(valueAt(row, "pre_draft_ranking"), minPreDraftRanking, maxPreDraftRanking) &&
+                numberMatches(valueAt(row, "pre_draft_position_ranking"), minPreDraftPositionRanking, maxPreDraftPositionRanking) &&
                 numberMatches(valueAt(row, "pre_draft_grade"), minPreDraftGrade, maxPreDraftGrade) &&
                 numberMatches(
                   valueAt(row, "overall"),
