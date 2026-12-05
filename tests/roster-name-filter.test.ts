@@ -92,6 +92,6 @@ describe("roster name search", () => {
   test("help describes the local substring behavior", () => {
     const roster = createProgram().commands.find((command) => command.name() === "roster")!;
     expect(roster.helpInformation()).toContain("--name");
-    expect(roster.helpInformation()).toContain("name substring");
+    expect(roster.helpInformation().replace(/\s+/g, " ")).toContain("name substring");
   });
 });
