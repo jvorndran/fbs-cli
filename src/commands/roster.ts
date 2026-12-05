@@ -32,6 +32,8 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
     .option("--country <value>", "Local filter: hometown country")
     .option("--jersey <number>", "Local filter: jersey number", parseNonNegativeInteger)
     .option("--class-year <number>", "Local filter: class year", parseNonNegativeInteger)
+    .option("--min-class-year <number>", "Local filter: minimum class year (inclusive)", parseNonNegativeInteger)
+    .option("--max-class-year <number>", "Local filter: maximum class year (inclusive)", parseNonNegativeInteger)
     .option("--min-height <number>", "Local filter: minimum height in inches (inclusive)", parseNonNegativeInteger)
     .option("--max-height <number>", "Local filter: maximum height in inches (inclusive)", parseNonNegativeInteger)
     .option("--min-weight <number>", "Local filter: minimum weight in pounds (inclusive)", parseNonNegativeInteger)
@@ -44,7 +46,7 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
       "\nExamples:\n  fbs roster --year 2026 --team \"Florida State\"\n  fbs roster --classification fbs\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { name, position, state, country, jersey, classYear, minHeight, maxHeight, minWeight, maxWeight, ...options } = suppliedOptions<
+      const { name, position, state, country, jersey, classYear, minClassYear, maxClassYear, minHeight, maxHeight, minWeight, maxWeight, ...options } = suppliedOptions<
         Partial<RosterQuery> & {
           name?: string;
           position?: string;
@@ -52,17 +54,20 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
           country?: string;
           jersey?: number;
           classYear?: number;
+          minClassYear?: number;
+          maxClassYear?: number;
           minHeight?: number;
           maxHeight?: number;
           minWeight?: number;
           maxWeight?: number;
         }
       >(command);
-      const filters = localFilters({ name, position, state, country, jersey, classYear, minHeight, maxHeight, minWeight, maxWeight });
+      const filters = localFilters({ name, position, state, country, jersey, classYear, minClassYear, maxClassYear, minHeight, maxHeight, minWeight, maxWeight });
       const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const rawQuery = buildRosterQuery(options);
 
       await withCommandContext("roster", rawQuery, async () => {
+        validateOrderedRange(minClassYear, maxClassYear, "min-class-year", "max-class-year");
         validateOrderedRange(minHeight, maxHeight, "min-height", "max-height");
         validateOrderedRange(minWeight, maxWeight, "min-weight", "max-weight");
         const query = validateRosterQuery(rawQuery);
@@ -86,6 +91,7 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
                 (filters?.jersey === undefined || valueAt(row, "jersey") === filters.jersey) &&
                 (filters?.classYear === undefined ||
                   valueAt(row, "class_year", "year") === filters.classYear) &&
+                numberMatches(valueAt(row, "class_year", "year"), minClassYear, maxClassYear) &&
                 numberMatches(valueAt(row, "height_inches"), minHeight, maxHeight) &&
                 numberMatches(valueAt(row, "weight_lbs"), minWeight, maxWeight),
             ),
