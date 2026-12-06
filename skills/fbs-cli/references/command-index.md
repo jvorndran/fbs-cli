@@ -19,7 +19,7 @@ PROE, player, and adjusted-rank analysis.
 | `fbs info usage` | `--api`, `--days`, `--limit` |
 | `fbs conferences` | None. |
 | `fbs talent` | `--year`, `--team`, `--min-talent`, `--max-talent` |
-| `fbs venues` | `--name`, `--city`, `--state`, `--dome`, `--grass`, `--min-capacity`, `--max-capacity` |
+| `fbs venues` | `--name`, `--city`, `--state`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
 | `fbs calendar` | `--year`, `--min-week`, `--max-week` |
 | `fbs scoreboard` | `--conference`, `--classification`, `--team`, `--status`, `--venue` |
@@ -181,3 +181,5 @@ Use `fbs draft picks --year 2026 --min-pre-draft-grade 6 --max-pre-draft-grade 7
 Use `fbs draft picks --year 2026 --max-pre-draft-ranking 50 --max-pre-draft-position-ranking 5` to select picks by the provider's reported overall and position pre-draft rankings. Each ranking supports inclusive `--min-` and `--max-` bounds using non-negative integers, including zero. These fields are distinct from draft pick numbers and pre-draft grades; the CLI never calculates or renumbers rankings. Missing rankings fail only active bounds. The filters compose with existing draft filters and provider scopes, appear in `filters` and stay out of the single `/draft/picks` request. Provider order, IDs and values are preserved. Invalid or reversed ranges fail before a request.
 
 Use `fbs roster --year 2026 --team "Florida State" --min-class-year 3 --max-class-year 4` to select a range of provider-reported class years. Bounds are inclusive non-negative safe integers, including zero; reversed ranges fail before requesting data. A missing class year fails an active bound. These local filters intersect with exact `--class-year`, name, position, hometown and measurement filters. They appear in `filters.min_class_year` and `filters.max_class_year`, stay out of the single `/roster` request, and preserve player IDs, order and values. Class year is the provider's roster `year` field, distinct from the requested season.
+
+Use `fbs venues --min-construction-year 1900 --max-construction-year 1949` for a cohort by provider-reported construction year. Both bounds are inclusive non-negative safe integers, including zero. Reversed ranges fail before requesting data. Missing construction years fail an active bound; other venue values, IDs and order stay intact. These local filters intersect with venue name, city, state, dome, grass and capacity filters. Read the applied bounds from `filters.min_construction_year` and `filters.max_construction_year`; the single `/venues` request still has no query parameters.

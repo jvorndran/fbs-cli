@@ -88,6 +88,6 @@ describe("venue capacity filters", () => {
     const venues = createProgram().commands.find((command) => command.name() === "venues")!;
     expect(venues.helpInformation()).toContain("--min-capacity");
     expect(venues.helpInformation()).toContain("--max-capacity");
-    expect(venues.helpInformation()).toContain("Local filter: minimum seating capacity (inclusive)");
+    expect(venues.helpInformation().replace(/\s+/gu, " ")).toContain("Local filter: minimum seating capacity (inclusive)");
   });
 });

@@ -71,6 +71,6 @@ describe("venue name search", () => {
     expect(parse(result.stderr).error.code).toBe("invalid_query");
     const command = createProgram().commands.find((c) => c.name() === "venues")!;
     expect(command.helpInformation()).toContain("--name <text>");
-    expect(command.helpInformation()).toContain("name substring");
+    expect(command.helpInformation().replace(/\s+/gu, " ")).toContain("name substring");
   });
 });
