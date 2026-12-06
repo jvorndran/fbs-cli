@@ -116,6 +116,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
     .option("--state <value>", "Local filter: state")
     .option("--dome <boolean>", "Local filter: dome", parseBoolean)
     .option("--grass <boolean>", "Local filter: grass", parseBoolean)
+    .option("--min-construction-year <number>", "Local filter: minimum construction year (inclusive)", parseNonNegativeInteger)
+    .option("--max-construction-year <number>", "Local filter: maximum construction year (inclusive)", parseNonNegativeInteger)
     .option("--min-capacity <number>", "Local filter: minimum seating capacity (inclusive)", parseNonNegativeInteger)
     .option("--max-capacity <number>", "Local filter: maximum seating capacity (inclusive)", parseNonNegativeInteger)
     .addHelpText("after", "\nExample:\n  fbs venues\n")
@@ -126,6 +128,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
         state?: string;
         dome?: boolean;
         grass?: boolean;
+        minConstructionYear?: number;
+        maxConstructionYear?: number;
         minCapacity?: number;
         maxCapacity?: number;
       }>(command);
@@ -134,6 +138,7 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
       const rawQuery = buildNoQuery();
 
       await withCommandContext("venues", rawQuery, async () => {
+        validateOrderedRange(options.minConstructionYear, options.maxConstructionYear, "min-construction-year", "max-construction-year");
         validateOrderedRange(options.minCapacity, options.maxCapacity, "min-capacity", "max-capacity");
         const query = validateNoQuery(rawQuery);
         await runEndpoint(runtime, {
@@ -154,6 +159,7 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
                 stringMatches(valueAt(row, "state"), filters?.state as string | undefined) &&
                 booleanMatches(valueAt(row, "dome"), filters?.dome as boolean | undefined) &&
                 booleanMatches(valueAt(row, "grass"), filters?.grass as boolean | undefined) &&
+                numberMatches(valueAt(row, "construction_year"), options.minConstructionYear, options.maxConstructionYear) &&
                 numberMatches(valueAt(row, "capacity"), options.minCapacity, options.maxCapacity),
             ),
         });
