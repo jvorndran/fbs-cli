@@ -19,7 +19,7 @@ PROE, player, and adjusted-rank analysis.
 | `fbs info usage` | `--api`, `--days`, `--limit` |
 | `fbs conferences` | None. |
 | `fbs talent` | `--year`, `--team`, `--min-talent`, `--max-talent` |
-| `fbs venues` | `--name`, `--city`, `--state`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
+| `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--name`, `--city`, `--state`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
 | `fbs calendar` | `--year`, `--min-week`, `--max-week` |
 | `fbs scoreboard` | `--conference`, `--classification`, `--team`, `--status`, `--venue` |
@@ -183,3 +183,5 @@ Use `fbs draft picks --year 2026 --max-pre-draft-ranking 50 --max-pre-draft-posi
 Use `fbs roster --year 2026 --team "Florida State" --min-class-year 3 --max-class-year 4` to select a range of provider-reported class years. Bounds are inclusive non-negative safe integers, including zero; reversed ranges fail before requesting data. A missing class year fails an active bound. These local filters intersect with exact `--class-year`, name, position, hometown and measurement filters. They appear in `filters.min_class_year` and `filters.max_class_year`, stay out of the single `/roster` request, and preserve player IDs, order and values. Class year is the provider's roster `year` field, distinct from the requested season.
 
 Use `fbs venues --min-construction-year 1900 --max-construction-year 1949` for a cohort by provider-reported construction year. Both bounds are inclusive non-negative safe integers, including zero. Reversed ranges fail before requesting data. Missing construction years fail an active bound; other venue values, IDs and order stay intact. These local filters intersect with venue name, city, state, dome, grass and capacity filters. Read the applied bounds from `filters.min_construction_year` and `filters.max_construction_year`; the single `/venues` request still has no query parameters.
+
+Use `fbs venues --min-latitude 30 --max-latitude 31 --min-longitude -85 --max-longitude -84` to select venues in a geographic box. Each bound is optional and inclusive. Latitude bounds must be finite numbers from -90 to 90; longitude bounds must be from -180 to 180. Minimum must not exceed maximum on either axis, so wrapped longitude ranges are rejected before a request. A missing coordinate fails only an active bound on that axis. These local filters intersect with the existing venue filters, preserve row order and coordinate precision, and appear in `filters.min_latitude`, `filters.max_latitude`, `filters.min_longitude`, and `filters.max_longitude`. The single `/venues` request still has no query parameters.
