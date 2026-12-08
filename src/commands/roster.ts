@@ -28,6 +28,7 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
     .option("--team <name>", "Team name")
     .option("--name <text>", "Local filter: case-insensitive player name substring")
     .option("--position <value>", "Local filter: position")
+    .option("--city <value>", "Local filter: exact hometown city (case-insensitive)")
     .option("--state <value>", "Local filter: hometown state")
     .option("--country <value>", "Local filter: hometown country")
     .option("--jersey <number>", "Local filter: jersey number", parseNonNegativeInteger)
@@ -46,10 +47,11 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
       "\nExamples:\n  fbs roster --year 2026 --team \"Florida State\"\n  fbs roster --classification fbs\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { name, position, state, country, jersey, classYear, minClassYear, maxClassYear, minHeight, maxHeight, minWeight, maxWeight, ...options } = suppliedOptions<
+      const { name, position, city, state, country, jersey, classYear, minClassYear, maxClassYear, minHeight, maxHeight, minWeight, maxWeight, ...options } = suppliedOptions<
         Partial<RosterQuery> & {
           name?: string;
           position?: string;
+          city?: string;
           state?: string;
           country?: string;
           jersey?: number;
@@ -62,7 +64,7 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
           maxWeight?: number;
         }
       >(command);
-      const filters = localFilters({ name, position, state, country, jersey, classYear, minClassYear, maxClassYear, minHeight, maxHeight, minWeight, maxWeight });
+      const filters = localFilters({ name, position, city, state, country, jersey, classYear, minClassYear, maxClassYear, minHeight, maxHeight, minWeight, maxWeight });
       const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const rawQuery = buildRosterQuery(options);
 
@@ -86,6 +88,7 @@ export function registerRosterCommand(program: Command, runtime: CommandRuntime)
                 (nameSearch === undefined ||
                   (typeof row.name === "string" && row.name.toLowerCase().includes(nameSearch))) &&
                 stringMatches(valueAt(row, "position"), filters?.position as string | undefined) &&
+                stringMatches(valueAt(row, "hometown.city"), filters?.city as string | undefined) &&
                 stringMatches(valueAt(row, "hometown.state", "state"), filters?.state as string | undefined) &&
                 stringMatches(valueAt(row, "hometown.country", "country"), filters?.country as string | undefined) &&
                 (filters?.jersey === undefined || valueAt(row, "jersey") === filters.jersey) &&
