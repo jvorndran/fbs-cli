@@ -17,6 +17,7 @@ import {
   validateScoreboardQuery,
   validateTalentQuery,
 } from "../cfbd/query-builders-reference";
+import { QueryValidationError } from "../errors";
 import type { CommandRuntime } from "../runtime";
 import { runEndpoint } from "../runtime";
 import {
@@ -111,6 +112,10 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
   const venues = program
     .command("venues")
     .description("List college football venues")
+    .option("--min-latitude <number>", "Local filter: minimum latitude (-90 to 90, inclusive)", parseNumber)
+    .option("--max-latitude <number>", "Local filter: maximum latitude (-90 to 90, inclusive)", parseNumber)
+    .option("--min-longitude <number>", "Local filter: minimum longitude (-180 to 180, inclusive)", parseNumber)
+    .option("--max-longitude <number>", "Local filter: maximum longitude (-180 to 180, inclusive)", parseNumber)
     .option("--name <text>", "Local filter: case-insensitive venue name substring")
     .option("--city <value>", "Local filter: city")
     .option("--state <value>", "Local filter: state")
@@ -123,6 +128,10 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
     .addHelpText("after", "\nExample:\n  fbs venues\n")
     .action(async (_options: unknown, command: Command) => {
       const options = suppliedOptions<{
+        minLatitude?: number;
+        maxLatitude?: number;
+        minLongitude?: number;
+        maxLongitude?: number;
         name?: string;
         city?: string;
         state?: string;
@@ -138,6 +147,15 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
       const rawQuery = buildNoQuery();
 
       await withCommandContext("venues", rawQuery, async () => {
+        for (const [minimum, maximum, limit, axis] of [
+          [options.minLatitude, options.maxLatitude, 90, "latitude"],
+          [options.minLongitude, options.maxLongitude, 180, "longitude"],
+        ] as const) {
+          if ([minimum, maximum].some(value => value !== undefined && (value < -limit || value > limit))) {
+            throw new QueryValidationError(`${axis} bounds must be between ${-limit} and ${limit}.`);
+          }
+          validateOrderedRange(minimum, maximum, `min-${axis}`, `max-${axis}`);
+        }
         validateOrderedRange(options.minConstructionYear, options.maxConstructionYear, "min-construction-year", "max-construction-year");
         validateOrderedRange(options.minCapacity, options.maxCapacity, "min-capacity", "max-capacity");
         const query = validateNoQuery(rawQuery);
@@ -159,6 +177,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
                 stringMatches(valueAt(row, "state"), filters?.state as string | undefined) &&
                 booleanMatches(valueAt(row, "dome"), filters?.dome as boolean | undefined) &&
                 booleanMatches(valueAt(row, "grass"), filters?.grass as boolean | undefined) &&
+                numberMatches(valueAt(row, "latitude"), options.minLatitude, options.maxLatitude) &&
+                numberMatches(valueAt(row, "longitude"), options.minLongitude, options.maxLongitude) &&
                 numberMatches(valueAt(row, "construction_year"), options.minConstructionYear, options.maxConstructionYear) &&
                 numberMatches(valueAt(row, "capacity"), options.minCapacity, options.maxCapacity),
             ),
