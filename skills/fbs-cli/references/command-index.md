@@ -17,7 +17,7 @@ PROE, player, and adjusted-rank analysis.
 |---|---|
 | `fbs info` | None. |
 | `fbs info usage` | `--api`, `--days`, `--limit` |
-| `fbs conferences` | None. |
+| `fbs conferences` | `--classification`, `--name`, `--abbreviation` |
 | `fbs talent` | `--year`, `--team`, `--min-talent`, `--max-talent` |
 | `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--name`, `--city`, `--state`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
@@ -191,3 +191,5 @@ Use `fbs venues --min-latitude 30 --max-latitude 31 --min-longitude -85 --max-lo
 Use `fbs roster --year 2026 --city "Tallahassee" --state FL` to select players by provider-reported hometown city. The city match is exact, trimmed and case-insensitive; punctuation is literal. Blank city filters fail before a request, and unavailable cities do not match. Combine city with existing roster cohorts. The applied value appears in `filters.city`, stays out of the single `/roster` query, and preserves player order, IDs and measurements.
 
 Use `fbs roster --year 2026 --min-jersey 50 --max-jersey 79` to select a range of provider-reported jersey numbers. Either bound can stand alone. Bounds are inclusive non-negative safe integers, including zero; reversed ranges fail before requesting data. Missing jersey numbers fail an active bound. These local filters intersect with exact `--jersey` and the other roster cohorts, preserve player IDs, order and values, and appear in `filters.min_jersey` and `filters.max_jersey`. The single `/roster` query stays unchanged. Jersey numbers do not establish a player's position or eligibility.
+
+Use `fbs conferences --classification fbs --name coast` to discover conferences locally. Classification accepts `fbs`, `fcs`, `ii`, or `iii`; `--name` is a trimmed, case-insensitive literal substring of the full or short name. `--abbreviation` matches the trimmed exact abbreviation case-insensitively. The three filters intersect after one query-free `/conferences` request. Missing fields fail only an active filter on that field. Blank text and invalid classifications fail before fetching. IDs, provider values and row order are preserved; `filters` records the supplied values and `count` reports matches. Omitting filters retains the complete list.
