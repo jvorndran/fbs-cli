@@ -257,7 +257,9 @@ For `fbs ratings sp`, supplying both `--year` and `--team` makes one full-year p
 | `fbs coaches` | `/coaches` -> `coaches` | `--first-name`, `--last-name`, `--min-year`, `--max-year`, `--team`, `--year` | Optional; `min-year <= max-year`. |
 | `fbs coaches profile` | `/coaches/profile` -> `coach_profile` | `--coach-id` | Require `--coach-id`. |
 | `fbs coaches seasons` | `/coaches/seasons` -> `coach_seasons` | `--coach-id`, `--min-year`, `--max-year`, `--team`, `--year`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` | Optional; ordered year and local record ranges. |
-| `fbs coaches tenures` | `/coaches/tenures` -> `coach_tenures` | `--active`, `--coach-id`, `--team`, `--year` | Optional; `--active` accepts `true` or `false`. |
+| `fbs coaches tenures` | `/coaches/tenures` -> `coach_tenures` | `--active`, `--coach-id`, `--team`, `--year`, `--is-interim`, `--attribution-complete`, `--min-seasons`, `--max-seasons` | Optional; booleans accept `true` or `false`; local season bounds must be ordered. |
+
+Use `fbs coaches tenures --is-interim false --attribution-complete true --min-seasons 3` to select non-interim tenures with complete provider record attribution and at least three reported seasons. These four local filters compose with `--active`, `--coach-id`, `--team`, and `--year` after one `/coaches/tenures` read. `--min-seasons` and `--max-seasons` are inclusive non-negative safe integers; reversed bounds fail before a request. Season counts come from CFBD's `seasons` field. Missing values fail only an active filter on that field, and `false` and zero remain valid. `filters` and `count` describe the selected rows; `query` contains only provider filters. IDs, order, records, and numerical precision are preserved.
 
 ### Enum values and flag mapping
 

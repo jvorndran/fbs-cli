@@ -116,7 +116,9 @@ Recruiting players `--name TEXT` is a trimmed, case-insensitive literal substrin
 | `fbs coaches` | `--first-name`, `--last-name`, `--min-year`, `--max-year`, `--team`, `--year` |
 | `fbs coaches profile` | `--coach-id` |
 | `fbs coaches seasons` | `--coach-id`, `--min-year`, `--max-year`, `--team`, `--year`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
-| `fbs coaches tenures` | `--active`, `--coach-id`, `--team`, `--year` |
+| `fbs coaches tenures` | `--active`, `--coach-id`, `--team`, `--year`, `--is-interim`, `--attribution-complete`, `--min-seasons`, `--max-seasons` |
+
+For coaching-tenure cohorts, use `--is-interim true|false`, `--attribution-complete true|false`, and inclusive `--min-seasons`/`--max-seasons` bounds on the provider's `seasons` count. Bounds must be ordered non-negative safe integers. These filters run locally after one `/coaches/tenures` request and compose with its provider flags. Unavailable values fail only the active filter on that field. Applied values, including `false` and zero, appear in `filters`; `count` reflects the matching rows. Provider query fields, IDs, order, records, and precision stay intact.
 
 Use `records --year 2026 --min-wins 5 --max-losses 1` to inspect season-record cohorts. `--min-wins`, `--max-wins`, `--min-losses`, and `--max-losses` are local inclusive bounds on `total.wins` and `total.losses`; split records remain unchanged. Bounds accept non-negative safe integers and each minimum must not exceed its maximum. Missing values are excluded only when that measurement is filtered. CFBD still receives only year/team/conference; `filters` records local values and `count` reflects matching rows. These are current/full-season records, not a cutoff-safe historical snapshot.
 
