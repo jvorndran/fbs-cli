@@ -25,6 +25,7 @@ import {
 import { asAnalyticsApi } from "./analytics-shared";
 import { parseInteger, suppliedLeafOptions, suppliedOptions } from "./options";
 import {
+  booleanMatches,
   filterRows,
   localFilters,
   numberMatches,
@@ -122,16 +123,29 @@ function registerTenures(coaches: Command, runtime: CommandRuntime): void {
     .option("--active <boolean>", "Filter by active tenure", parseBoolean)
     .option("--coach-id <number>", "Coach ID", parseInteger)
     .option("--team <name>", "Team name")
-    .option("--year <number>", "Season contained by the tenure", parseInteger);
+    .option("--year <number>", "Season contained by the tenure", parseInteger)
+    .option("--is-interim <boolean>", "Local filter: interim tenure", parseBoolean)
+    .option("--attribution-complete <boolean>", "Local filter: complete record attribution", parseBoolean)
+    .option("--min-seasons <number>", "Local filter: minimum provider season count (inclusive)", parseNonNegativeInteger)
+    .option("--max-seasons <number>", "Local filter: maximum provider season count (inclusive)", parseNonNegativeInteger);
   tenures
     .addHelpText(
       "after",
       "\nAll filters are optional. --active accepts true or false.\n\nExamples:\n  fbs coaches tenures --active true\n  fbs coaches tenures --team \"Florida State\" --year 2025\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const options = suppliedLeafOptions<Partial<CoachTenuresQuery>>(command);
+      const { isInterim, attributionComplete, minSeasons, maxSeasons, ...options } = suppliedLeafOptions<
+        Partial<CoachTenuresQuery> & {
+          isInterim?: boolean;
+          attributionComplete?: boolean;
+          minSeasons?: number;
+          maxSeasons?: number;
+        }
+      >(command);
+      const filters = localFilters({ isInterim, attributionComplete, minSeasons, maxSeasons });
       const rawQuery = buildCoachTenuresQuery(options);
       await withCommandContext("coaches tenures", rawQuery, async () => {
+        validateOrderedRange(minSeasons, maxSeasons, "min-seasons", "max-seasons");
         const query = validateCoachTenuresQuery(rawQuery);
         await runEndpoint(runtime, {
           command: "coaches tenures",
@@ -140,6 +154,11 @@ function registerTenures(coaches: Command, runtime: CommandRuntime): void {
           resultKey: "coach_tenures",
           request: (api) => asAnalyticsApi(api).coachTenures(query),
           transform: transformCoachTenures,
+          ...(filters === undefined ? {} : { filters }),
+          filter: (rows) => filterRows(rows, (row) =>
+            booleanMatches(valueAt(row, "is_interim"), isInterim) &&
+            booleanMatches(valueAt(row, "attribution_complete"), attributionComplete) &&
+            numberMatches(valueAt(row, "seasons"), minSeasons, maxSeasons)),
         });
       });
     })
