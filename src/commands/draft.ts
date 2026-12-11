@@ -20,6 +20,7 @@ import {
   numberMatches,
   parseNonNegativeInteger,
   parseNumber,
+  stringMatches,
   validateOrderedRange,
   valueAt,
 } from "./local-filters";
@@ -30,8 +31,12 @@ function registerTeams(draft: Command, runtime: CommandRuntime): void {
   draft
     .command("teams")
     .description("Retrieve NFL draft teams")
-    .addHelpText("after", "\nExample:\n  fbs draft teams\n")
-    .action(async () => {
+    .option("--name <text>", "Local filter: case-insensitive name substring")
+    .option("--location <name>", "Local filter: exact case-insensitive location")
+    .addHelpText("after", "\nAll filters are local and combine after one /draft/teams request. Name searches displayName, nickname and location.\n\nExample:\n  fbs draft teams --location \"New York\"\n")
+    .action(async (_options: unknown, command: Command) => {
+      const filters = localFilters(suppliedOptions<{ name?: string; location?: string }>(command));
+      const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const query = {};
       await withCommandContext("draft teams", query, async () => {
         await runEndpoint(runtime, {
@@ -41,6 +46,13 @@ function registerTeams(draft: Command, runtime: CommandRuntime): void {
           resultKey: "draft_teams",
           request: (api) => asAnalyticsApi(api).draftTeams(),
           transform: transformDraftTeams,
+          ...(filters === undefined ? {} : { filters }),
+          filter: (rows) => filterRows(rows, (row) =>
+            stringMatches(valueAt(row, "location"), filters?.location as string | undefined) &&
+            (nameSearch === undefined || [row.display_name, row.nickname, row.location].some(
+              value => typeof value === "string" && value.toLowerCase().includes(nameSearch),
+            )),
+          ),
         });
       });
     })
