@@ -63,8 +63,12 @@ function registerPositions(draft: Command, runtime: CommandRuntime): void {
   draft
     .command("positions")
     .description("Retrieve NFL draft position categories")
-    .addHelpText("after", "\nExample:\n  fbs draft positions\n")
-    .action(async () => {
+    .option("--name <text>", "Local filter: case-insensitive literal position name substring")
+    .option("--abbreviation <value>", "Local filter: exact case-insensitive position abbreviation")
+    .addHelpText("after", "\nAll filters are local and combine after one /draft/positions request.\n\nExamples:\n  fbs draft positions\n  fbs draft positions --name back\n")
+    .action(async (_options: unknown, command: Command) => {
+      const filters = localFilters(suppliedOptions<{ name?: string; abbreviation?: string }>(command));
+      const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const query = {};
       await withCommandContext("draft positions", query, async () => {
         await runEndpoint(runtime, {
@@ -74,6 +78,12 @@ function registerPositions(draft: Command, runtime: CommandRuntime): void {
           resultKey: "draft_positions",
           request: (api) => asAnalyticsApi(api).draftPositions(),
           transform: transformDraftPositions,
+          ...(filters === undefined ? {} : { filters }),
+          filter: (rows) => filterRows(rows, (row) =>
+            stringMatches(row.abbreviation, filters?.abbreviation as string | undefined) &&
+            (nameSearch === undefined ||
+              (typeof row.name === "string" && row.name.toLowerCase().includes(nameSearch))),
+          ),
         });
       });
     })
