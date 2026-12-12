@@ -111,7 +111,7 @@ Recruiting players `--name TEXT` is a trimmed, case-insensitive literal substrin
 | `fbs playoffs cfp participants` | `--year` |
 | `fbs playoffs cfp games` | `--year`, `--round` |
 | `fbs draft teams` | `--name`, `--location` (local) |
-| `fbs draft positions` | None. |
+| `fbs draft positions` | `--name`, `--abbreviation` (local) |
 | `fbs draft picks` | `--name`, `--year`, `--team`, `--school`, `--conference`, `--position`, `--round`, `--min-overall`, `--max-overall`, `--min-height`, `--max-height`, `--min-weight`, `--max-weight`, `--min-pre-draft-grade`, `--max-pre-draft-grade`, `--min-pre-draft-ranking`, `--max-pre-draft-ranking`, `--min-pre-draft-position-ranking`, `--max-pre-draft-position-ranking` |
 | `fbs coaches` | `--first-name`, `--last-name`, `--min-year`, `--max-year`, `--team`, `--year` |
 | `fbs coaches profile` | `--coach-id` |
@@ -195,3 +195,5 @@ Use `fbs roster --year 2026 --min-jersey 50 --max-jersey 79` to select a range o
 Use `fbs conferences --classification fbs --name coast` to discover conferences locally. Classification accepts `fbs`, `fcs`, `ii`, or `iii`; `--name` is a trimmed, case-insensitive literal substring of the full or short name. `--abbreviation` matches the trimmed exact abbreviation case-insensitively. The three filters intersect after one query-free `/conferences` request. Missing fields fail only an active filter on that field. Blank text and invalid classifications fail before fetching. IDs, provider values and row order are preserved; `filters` records the supplied values and `count` reports matches. Omitting filters retains the complete list.
 
 Use `fbs draft teams --name TEXT` to search a case-insensitive literal substring of the provider display name, nickname or location. Use `--location NAME` for an exact case-insensitive location match. Both values are trimmed; blank values fail before fetching. Filters intersect after one query-free `/draft/teams` request and appear in `filters`, with the matching row count in `count`. Provider values and row order are preserved; missing names do not match a name search unless another searched field matches. For example, `fbs draft teams --location "New York" --name jets` selects the Jets from that location.
+
+Use `fbs draft positions --name back` to find position names containing a literal substring, or `--abbreviation QB` for an exact abbreviation match. Both filters trim whitespace, ignore case and intersect after one query-free `/draft/positions` GET. Name searches only the provider name, not the abbreviation. Blank inputs fail before fetching. YAML records the applied `filters` and matching `count`, preserving provider values and row order; omitting filters returns all positions.
