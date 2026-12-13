@@ -28,7 +28,7 @@ import {
   transformTalent,
   transformVenues,
 } from "../transformers/reference-endpoints.ts";
-import { addClassificationOption, parseInteger, suppliedOptions } from "./options";
+import { addClassificationOption, addSeasonTypeOption, parseInteger, suppliedOptions } from "./options";
 import {
   booleanMatches,
   filterRows,
@@ -255,13 +255,15 @@ function registerCalendarCommand(program: Command, runtime: CommandRuntime): voi
     .description("Retrieve the season week calendar")
     .option("--year <number>", "Season year (required)", parseInteger)
     .option("--min-week <number>", "Local filter: minimum week (inclusive)", parseNonNegativeInteger)
-    .option("--max-week <number>", "Local filter: maximum week (inclusive)", parseNonNegativeInteger)
-    .addHelpText("after", "\nExample:\n  fbs calendar --year 2026\n")
+    .option("--max-week <number>", "Local filter: maximum week (inclusive)", parseNonNegativeInteger);
+  addSeasonTypeOption(calendar);
+  calendar
+    .addHelpText("after", "\nSeason type is a local exact match to the provider row, including both; it does not expand into multiple types. Only year enters the request.\n\nExample:\n  fbs calendar --year 2026 --season-type regular\n")
     .action(async (_options: unknown, command: Command) => {
-      const { minWeek, maxWeek, ...options } = suppliedOptions<
-        Partial<CalendarQuery> & { minWeek?: number; maxWeek?: number }
+      const { minWeek, maxWeek, seasonType, ...options } = suppliedOptions<
+        Partial<CalendarQuery> & { minWeek?: number; maxWeek?: number; seasonType?: string }
       >(command);
-      const filters = localFilters({ minWeek, maxWeek });
+      const filters = localFilters({ seasonType, minWeek, maxWeek });
       const rawQuery = buildCalendarQuery(options);
 
       await withCommandContext("calendar", rawQuery, async () => {
@@ -276,7 +278,8 @@ function registerCalendarCommand(program: Command, runtime: CommandRuntime): voi
           transform: transformCalendar,
           ...(filters === undefined ? {} : { filters }),
           filter: (rows) =>
-            filterRows(rows, (row) => numberMatches(valueAt(row, "week"), minWeek, maxWeek)),
+            filterRows(rows, (row) => numberMatches(valueAt(row, "week"), minWeek, maxWeek) &&
+              stringMatches(valueAt(row, "season_type"), seasonType)),
         });
       });
     });
