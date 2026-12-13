@@ -21,7 +21,7 @@ PROE, player, and adjusted-rank analysis.
 | `fbs talent` | `--year`, `--team`, `--min-talent`, `--max-talent` |
 | `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--name`, `--city`, `--state`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
-| `fbs calendar` | `--year`, `--min-week`, `--max-week` |
+| `fbs calendar` | `--year`, `--season-type`, `--min-week`, `--max-week` |
 | `fbs scoreboard` | `--conference`, `--classification`, `--team`, `--status`, `--venue` |
 | `fbs teams` | `--conference`, `--year`, `--name`, `--classification`, `--city`, `--state`, `--min-capacity`, `--max-capacity` |
 | `fbs teams fbs` | `--year`, `--name`, `--conference`, `--city`, `--state`, `--min-capacity`, `--max-capacity` |
@@ -197,3 +197,5 @@ Use `fbs conferences --classification fbs --name coast` to discover conferences 
 Use `fbs draft teams --name TEXT` to search a case-insensitive literal substring of the provider display name, nickname or location. Use `--location NAME` for an exact case-insensitive location match. Both values are trimmed; blank values fail before fetching. Filters intersect after one query-free `/draft/teams` request and appear in `filters`, with the matching row count in `count`. Provider values and row order are preserved; missing names do not match a name search unless another searched field matches. For example, `fbs draft teams --location "New York" --name jets` selects the Jets from that location.
 
 Use `fbs draft positions --name back` to find position names containing a literal substring, or `--abbreviation QB` for an exact abbreviation match. Both filters trim whitespace, ignore case and intersect after one query-free `/draft/positions` GET. Name searches only the provider name, not the abbreviation. Blank inputs fail before fetching. YAML records the applied `filters` and matching `count`, preserving provider values and row order; omitting filters returns all positions.
+
+Use `fbs calendar --year 2026 --season-type regular` to select an exact provider-reported season type locally. It combines with inclusive `--min-week` and `--max-week` bounds, including Week 0. All six standard season-type values are accepted; `both` matches only rows labeled `both` and does not expand to regular plus postseason. Only `year` enters the single `/calendar` request. Applied filters and matching count appear in YAML; provider values and order are preserved. Omitting `--season-type` keeps all types.
