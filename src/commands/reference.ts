@@ -47,6 +47,7 @@ function registerConferencesCommand(program: Command, runtime: CommandRuntime): 
   const conferences = program
     .command("conferences")
     .description("List college football conferences")
+    .option("--id <number>", "Local filter: exact conference ID (non-negative safe integer)", parseNonNegativeInteger)
     .option("--name <text>", "Local filter: case-insensitive literal substring in full or short name")
     .option("--abbreviation <value>", "Local filter: exact conference abbreviation (case-insensitive)");
   addClassificationOption(conferences);
@@ -54,7 +55,7 @@ function registerConferencesCommand(program: Command, runtime: CommandRuntime): 
     .addHelpText("after", "\nAll filters are local; one query-free GET retrieves the conference list.\n\nExamples:\n  fbs conferences\n  fbs conferences --classification fbs --name coast\n")
     .action(async (_options: unknown, command: Command) => {
       const filters = localFilters(suppliedOptions<{
-        name?: string; abbreviation?: string; classification?: string;
+        id?: number; name?: string; abbreviation?: string; classification?: string;
       }>(command));
       const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
       const rawQuery = buildNoQuery();
@@ -70,6 +71,7 @@ function registerConferencesCommand(program: Command, runtime: CommandRuntime): 
           transform: transformConferences,
           ...(filters === undefined ? {} : { filters }),
           filter: (rows) => filterRows(rows, (row) =>
+            (filters?.id === undefined || row.id === filters.id) &&
             (nameSearch === undefined || [row.name, row.short_name].some(value =>
               typeof value === "string" && value.toLowerCase().includes(nameSearch))) &&
             stringMatches(row.abbreviation, filters?.abbreviation as string | undefined) &&
