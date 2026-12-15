@@ -128,6 +128,7 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
   const venues = program
     .command("venues")
     .description("List college football venues")
+    .option("--id <number>", "Local filter: exact venue ID (non-negative safe integer)", parseNonNegativeInteger)
     .option("--min-latitude <number>", "Local filter: minimum latitude (-90 to 90, inclusive)", parseNumber)
     .option("--max-latitude <number>", "Local filter: maximum latitude (-90 to 90, inclusive)", parseNumber)
     .option("--min-longitude <number>", "Local filter: minimum longitude (-180 to 180, inclusive)", parseNumber)
@@ -144,6 +145,7 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
     .addHelpText("after", "\nExample:\n  fbs venues\n")
     .action(async (_options: unknown, command: Command) => {
       const options = suppliedOptions<{
+        id?: number;
         minLatitude?: number;
         maxLatitude?: number;
         minLongitude?: number;
@@ -187,6 +189,7 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
             filterRows(
               rows,
               (row) =>
+                (filters?.id === undefined || row.id === filters.id) &&
                 (nameSearch === undefined ||
                   (typeof row.name === "string" && row.name.toLowerCase().includes(nameSearch))) &&
                 stringMatches(valueAt(row, "city"), filters?.city as string | undefined) &&
