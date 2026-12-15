@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { parse } from "yaml";
 import type { CfbdApi } from "../src/cfbd/api";
 import { runCli } from "../src/index";
@@ -24,6 +24,9 @@ for (const [flags, ids] of [
   [["--country-code=us", "--timezone=America/New_York"], [1]],
   [["--country-code=U"], []], [["--timezone=America"], []],
   [["--country-code=.*"], []], [[], [1, 2, 3, 4, 5]],
+  [["--country-code=U.S."], []],
+  [["--timezone=AMERICA/NEW_YORK"], [1, 3]],
+  [["--timezone=America/NewYork"], []],
 ] as [string[], number[]][]) {
   test(`venue geography ${flags.join(" ")} preserves provider values and order`, async () => {
     const r = await invoke(flags);
@@ -56,3 +59,22 @@ test("venue geography help stays offline", async () => {
   expect(r.stdout).toContain("--country-code"); expect(r.stdout).toContain("--timezone");
   expect(r.calls).toEqual([]);
 });
+
+for (const locale of ["tr-TR", "th-TH"]) {
+  test(`venue identifiers remain exact and case insensitive with ${locale} collation`, async () => {
+    const collator = new Intl.Collator(locale, { sensitivity: "accent" });
+    const compare = spyOn(String.prototype, "localeCompare").mockImplementation(
+      function (this: string, other: string) { return collator.compare(String(this), other); },
+    );
+    try {
+      const timezone = await invoke(["--timezone=AMERICA/NEW_YORK"]);
+      expect(timezone.exitCode).toBe(0);
+      expect(parse(timezone.stdout).venues.map((v: {id: number}) => v.id)).toEqual([1, 3]);
+      const country = await invoke(["--country-code=U.S."]);
+      expect(country.exitCode).toBe(0);
+      expect(parse(country.stdout).count).toBe(0);
+    } finally {
+      compare.mockRestore();
+    }
+  });
+}

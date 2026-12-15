@@ -166,6 +166,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
       }>(command);
       const filters = localFilters(options);
       const nameSearch = (filters?.name as string | undefined)?.toLowerCase();
+      const countryCode = (filters?.countryCode as string | undefined)?.toLowerCase();
+      const timezone = (filters?.timezone as string | undefined)?.toLowerCase();
       const rawQuery = buildNoQuery();
 
       await withCommandContext("venues", rawQuery, async () => {
@@ -198,8 +200,10 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
                   (typeof row.name === "string" && row.name.toLowerCase().includes(nameSearch))) &&
                 stringMatches(valueAt(row, "city"), filters?.city as string | undefined) &&
                 stringMatches(valueAt(row, "state"), filters?.state as string | undefined) &&
-                stringMatches(row.country_code, filters?.countryCode as string | undefined) &&
-                stringMatches(row.timezone, filters?.timezone as string | undefined) &&
+                (countryCode === undefined ||
+                  (typeof row.country_code === "string" && row.country_code.toLowerCase() === countryCode)) &&
+                (timezone === undefined ||
+                  (typeof row.timezone === "string" && row.timezone.toLowerCase() === timezone)) &&
                 booleanMatches(valueAt(row, "dome"), filters?.dome as boolean | undefined) &&
                 booleanMatches(valueAt(row, "grass"), filters?.grass as boolean | undefined) &&
                 numberMatches(valueAt(row, "latitude"), options.minLatitude, options.maxLatitude) &&
