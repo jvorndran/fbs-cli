@@ -136,6 +136,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
     .option("--name <text>", "Local filter: case-insensitive venue name substring")
     .option("--city <value>", "Local filter: city")
     .option("--state <value>", "Local filter: state")
+    .option("--country-code <value>", "Local filter: exact case-insensitive provider country code")
+    .option("--timezone <value>", "Local filter: exact case-insensitive provider timezone")
     .option("--dome <boolean>", "Local filter: dome", parseBoolean)
     .option("--grass <boolean>", "Local filter: grass", parseBoolean)
     .option("--min-construction-year <number>", "Local filter: minimum construction year (inclusive)", parseNonNegativeInteger)
@@ -153,6 +155,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
         name?: string;
         city?: string;
         state?: string;
+        countryCode?: string;
+        timezone?: string;
         dome?: boolean;
         grass?: boolean;
         minConstructionYear?: number;
@@ -194,6 +198,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
                   (typeof row.name === "string" && row.name.toLowerCase().includes(nameSearch))) &&
                 stringMatches(valueAt(row, "city"), filters?.city as string | undefined) &&
                 stringMatches(valueAt(row, "state"), filters?.state as string | undefined) &&
+                stringMatches(row.country_code, filters?.countryCode as string | undefined) &&
+                stringMatches(row.timezone, filters?.timezone as string | undefined) &&
                 booleanMatches(valueAt(row, "dome"), filters?.dome as boolean | undefined) &&
                 booleanMatches(valueAt(row, "grass"), filters?.grass as boolean | undefined) &&
                 numberMatches(valueAt(row, "latitude"), options.minLatitude, options.maxLatitude) &&
