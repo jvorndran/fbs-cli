@@ -21,7 +21,7 @@ For any request that analyzes a team or matchup—including pregame, postgame, s
 
 | Need | Start | Add only when it answers a distinct question |
 |---|---|---|
-| Week or slate | `fbs games --year Y --week W --season-type regular` | `calendar` only to resolve the week; `games media` for broadcast; `scoreboard` for richer current status. |
+| Week or slate | `fbs games --year Y --week W --season-type regular` | `calendar` only to resolve the week; `games media` for broadcast; `scoreboard` for richer current status; add `--id ID` for an exact local game-ID match (non-negative safe integer, including zero), recorded in `filters.id` without changing provider scopes. |
 | One game | `fbs games --id ID` | `games teams`, `games players`, then targeted advanced box, drives, plays, or win probability. |
 | Fresh team profile | `fbs analyze team --year Y --team "TEAM"` | Add `--before-game-id ID` for a reproducible pregame view; use raw endpoint commands only for a question the report does not answer. |
 | Team matchup | Run cutoff-matched `analyze team` reports for both teams | Roster/continuity or game-level detail only when it adds a unique dimension. |
