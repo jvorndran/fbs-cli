@@ -19,7 +19,7 @@ PROE, player, and adjusted-rank analysis.
 | `fbs info usage` | `--api`, `--days`, `--limit` |
 | `fbs conferences` | `--id`, `--classification`, `--name`, `--abbreviation` |
 | `fbs talent` | `--year`, `--team`, `--min-talent`, `--max-talent` |
-| `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--name`, `--city`, `--state`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
+| `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--id`, `--name`, `--city`, `--state`, `--country-code`, `--timezone`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
 | `fbs calendar` | `--year`, `--season-type`, `--min-week`, `--max-week` |
 | `fbs scoreboard` | `--conference`, `--classification`, `--id`, `--team`, `--status`, `--venue` |
@@ -199,5 +199,9 @@ Use `fbs draft teams --name TEXT` to search a case-insensitive literal substring
 Use `fbs draft positions --name back` to find position names containing a literal substring, or `--abbreviation QB` for an exact abbreviation match. Both filters trim whitespace, ignore case and intersect after one query-free `/draft/positions` GET. Name searches only the provider name, not the abbreviation. Blank inputs fail before fetching. YAML records the applied `filters` and matching `count`, preserving provider values and row order; omitting filters returns all positions.
 
 Use `fbs calendar --year 2026 --season-type regular` to select an exact provider-reported season type locally. It combines with inclusive `--min-week` and `--max-week` bounds, including Week 0. All six standard season-type values are accepted; `both` matches only rows labeled `both` and does not expand to regular plus postseason. Only `year` enters the single `/calendar` request. Applied filters and matching count appear in YAML; provider values and order are preserved. Omitting `--season-type` keeps all types.
+
+Use `fbs venues --id N` for an exact numeric venue ID. IDs accept non-negative safe integers, including zero; invalid values fail before fetching. ID matching intersects with the other local filters after one query-free `/venues` GET, and rows without an ID do not match. YAML records `filters.id` and the matching count while preserving provider values and row order.
+
+Use `fbs venues --country-code US --timezone America/New_York` to select venues by the provider country code and timezone. Each filter is an exact case-insensitive match after trimming input whitespace; blank inputs fail before fetching. Values are matched as reported, without resolving timezone aliases. Both filters intersect with ID and other venue filters after one query-free `/venues` GET. Missing fields fail an active filter. YAML records `filters.country_code`, `filters.timezone` and the matching count, preserving provider values and row order.
 
 Use `fbs scoreboard --id 401000001` to select one exact provider game ID from the current scoreboard. The ID is a non-negative safe integer, including zero, and combines with team, status and venue filters. It appears in `filters.id` and stays out of the single `/scoreboard` query, which retains conference and classification scopes. Invalid IDs fail before fetching; an ID missing from the scoreboard returns an empty list. Game values, betting precision and provider order are preserved.
