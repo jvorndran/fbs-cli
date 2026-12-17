@@ -306,6 +306,7 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
   const scoreboard = program
     .command("scoreboard")
     .description("Retrieve the current college football scoreboard")
+    .option("--id <number>", "Local filter: exact game ID (non-negative safe integer)", parseNonNegativeInteger)
     .option("--conference <value>", "Conference abbreviation")
     .option("--team <name>", "Local filter: participating team")
     .option("--status <value>", "Local filter: game status")
@@ -318,10 +319,10 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
       "\nThis endpoint may require an eligible CFBD subscription tier.\n\nExamples:\n  fbs scoreboard\n  fbs scoreboard --classification fbs --conference ACC\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { team, status, venue, ...options } = suppliedOptions<
-        Partial<ScoreboardQuery> & { team?: string; status?: string; venue?: string }
+      const { id, team, status, venue, ...options } = suppliedOptions<
+        Partial<ScoreboardQuery> & { id?: number; team?: string; status?: string; venue?: string }
       >(command);
-      const filters = localFilters({ team, status, venue });
+      const filters = localFilters({ id, team, status, venue });
       const rawQuery = buildScoreboardQuery(options);
 
       await withCommandContext("scoreboard", rawQuery, async () => {
@@ -338,6 +339,7 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
             filterRows(
               rows,
               (row) =>
+                (id === undefined || row.id === id) &&
                 (filters?.team === undefined ||
                   stringMatches(valueAt(row, "home.team"), filters.team as string) ||
                   stringMatches(valueAt(row, "away.team"), filters.team as string)) &&

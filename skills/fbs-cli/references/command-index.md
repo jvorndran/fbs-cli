@@ -22,7 +22,7 @@ PROE, player, and adjusted-rank analysis.
 | `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--id`, `--name`, `--city`, `--state`, `--country-code`, `--timezone`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
 | `fbs calendar` | `--year`, `--season-type`, `--min-week`, `--max-week` |
-| `fbs scoreboard` | `--conference`, `--classification`, `--team`, `--status`, `--venue` |
+| `fbs scoreboard` | `--conference`, `--classification`, `--id`, `--team`, `--status`, `--venue` |
 | `fbs teams` | `--conference`, `--year`, `--name`, `--classification`, `--city`, `--state`, `--min-capacity`, `--max-capacity` |
 | `fbs teams fbs` | `--year`, `--name`, `--conference`, `--city`, `--state`, `--min-capacity`, `--max-capacity` |
 | `fbs teams matchup` | `--team1`, `--team2`, `--min-year`, `--max-year` |
@@ -203,3 +203,5 @@ Use `fbs calendar --year 2026 --season-type regular` to select an exact provider
 Use `fbs venues --id N` for an exact numeric venue ID. IDs accept non-negative safe integers, including zero; invalid values fail before fetching. ID matching intersects with the other local filters after one query-free `/venues` GET, and rows without an ID do not match. YAML records `filters.id` and the matching count while preserving provider values and row order.
 
 Use `fbs venues --country-code US --timezone America/New_York` to select venues by the provider country code and timezone. Each filter is an exact case-insensitive match after trimming input whitespace; blank inputs fail before fetching. Values are matched as reported, without resolving timezone aliases. Both filters intersect with ID and other venue filters after one query-free `/venues` GET. Missing fields fail an active filter. YAML records `filters.country_code`, `filters.timezone` and the matching count, preserving provider values and row order.
+
+Use `fbs scoreboard --id 401000001` to select one exact provider game ID from the current scoreboard. The ID is a non-negative safe integer, including zero, and combines with team, status and venue filters. It appears in `filters.id` and stays out of the single `/scoreboard` query, which retains conference and classification scopes. Invalid IDs fail before fetching; an ID missing from the scoreboard returns an empty list. Game values, betting precision and provider order are preserved.
