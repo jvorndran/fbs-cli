@@ -318,6 +318,8 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
   const scoreboard = program
     .command("scoreboard")
     .description("Retrieve the current college football scoreboard")
+    .option("--neutral-site <boolean>", "Local filter: reported neutral-site flag", parseBoolean)
+    .option("--conference-game <boolean>", "Local filter: reported conference-game flag", parseBoolean)
     .option("--id <number>", "Local filter: exact game ID (non-negative safe integer)", parseNonNegativeInteger)
     .option("--conference <value>", "Conference abbreviation")
     .option("--team <name>", "Local filter: participating team")
@@ -331,10 +333,10 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
       "\nThis endpoint may require an eligible CFBD subscription tier.\n\nExamples:\n  fbs scoreboard\n  fbs scoreboard --classification fbs --conference ACC\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { id, team, status, venue, ...options } = suppliedOptions<
-        Partial<ScoreboardQuery> & { id?: number; team?: string; status?: string; venue?: string }
+      const { id, team, status, venue, neutralSite, conferenceGame, ...options } = suppliedOptions<
+        Partial<ScoreboardQuery> & { id?: number; team?: string; status?: string; venue?: string; neutralSite?: boolean; conferenceGame?: boolean }
       >(command);
-      const filters = localFilters({ id, team, status, venue });
+      const filters = localFilters({ id, team, status, venue, neutralSite, conferenceGame });
       const rawQuery = buildScoreboardQuery(options);
 
       await withCommandContext("scoreboard", rawQuery, async () => {
@@ -352,6 +354,8 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
               rows,
               (row) =>
                 (id === undefined || row.id === id) &&
+                booleanMatches(row.neutral_site, neutralSite) &&
+                booleanMatches(row.conference_game, conferenceGame) &&
                 (filters?.team === undefined ||
                   stringMatches(valueAt(row, "home.team"), filters.team as string) ||
                   stringMatches(valueAt(row, "away.team"), filters.team as string)) &&
