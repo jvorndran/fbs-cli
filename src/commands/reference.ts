@@ -35,10 +35,12 @@ import {
   localFilters,
   numberMatches,
   parseBoolean,
+  parseDate,
   parseNonNegativeInteger,
   parseNumber,
   stringMatches,
   validateOrderedRange,
+  validateDateRange,
   valueAt,
 } from "./local-filters";
 import { asQueryRecord, withCommandContext } from "./shared";
@@ -269,19 +271,22 @@ function registerCalendarCommand(program: Command, runtime: CommandRuntime): voi
     .command("calendar")
     .description("Retrieve the season week calendar")
     .option("--year <number>", "Season year (required)", parseInteger)
+    .option("--from-date <date>", "Local filter: week start date on or after YYYY-MM-DD (reported date, inclusive)", parseDate)
+    .option("--to-date <date>", "Local filter: week start date on or before YYYY-MM-DD (reported date, inclusive)", parseDate)
     .option("--min-week <number>", "Local filter: minimum week (inclusive)", parseNonNegativeInteger)
     .option("--max-week <number>", "Local filter: maximum week (inclusive)", parseNonNegativeInteger);
   addSeasonTypeOption(calendar);
   calendar
     .addHelpText("after", "\nSeason type is a local exact match to the provider row, including both; it does not expand into multiple types. Only year enters the request.\n\nExample:\n  fbs calendar --year 2026 --season-type regular\n")
     .action(async (_options: unknown, command: Command) => {
-      const { minWeek, maxWeek, seasonType, ...options } = suppliedOptions<
-        Partial<CalendarQuery> & { minWeek?: number; maxWeek?: number; seasonType?: string }
+      const { minWeek, maxWeek, seasonType, fromDate, toDate, ...options } = suppliedOptions<
+        Partial<CalendarQuery> & { minWeek?: number; maxWeek?: number; seasonType?: string; fromDate?: string; toDate?: string }
       >(command);
-      const filters = localFilters({ seasonType, minWeek, maxWeek });
+      const filters = localFilters({ seasonType, minWeek, maxWeek, fromDate, toDate });
       const rawQuery = buildCalendarQuery(options);
 
       await withCommandContext("calendar", rawQuery, async () => {
+        validateDateRange(fromDate, toDate);
         validateOrderedRange(minWeek, maxWeek, "min-week", "max-week");
         const query = validateCalendarQuery(rawQuery);
         await runEndpoint(runtime, {
@@ -293,8 +298,15 @@ function registerCalendarCommand(program: Command, runtime: CommandRuntime): voi
           transform: transformCalendar,
           ...(filters === undefined ? {} : { filters }),
           filter: (rows) =>
-            filterRows(rows, (row) => numberMatches(valueAt(row, "week"), minWeek, maxWeek) &&
-              stringMatches(valueAt(row, "season_type"), seasonType)),
+            filterRows(rows, (row) => {
+              const startDate = valueAt(row, "start_date");
+              const date = typeof startDate === "string" && /^\d{4}-\d{2}-\d{2}(?:T|$)/u.test(startDate)
+                ? startDate.slice(0, 10) : undefined;
+              return numberMatches(valueAt(row, "week"), minWeek, maxWeek) &&
+                stringMatches(valueAt(row, "season_type"), seasonType) &&
+                (fromDate === undefined || (date !== undefined && date >= fromDate)) &&
+                (toDate === undefined || (date !== undefined && date <= toDate));
+            }),
         });
       });
     });

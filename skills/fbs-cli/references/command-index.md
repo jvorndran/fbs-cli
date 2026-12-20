@@ -21,7 +21,7 @@ PROE, player, and adjusted-rank analysis.
 | `fbs talent` | `--year`, `--team`, `--min-talent`, `--max-talent` |
 | `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--id`, `--name`, `--city`, `--state`, `--country-code`, `--timezone`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
-| `fbs calendar` | `--year`, `--season-type`, `--min-week`, `--max-week` |
+| `fbs calendar` | `--year`, `--season-type`, `--min-week`, `--max-week`, `--from-date`, `--to-date` |
 | `fbs scoreboard` | `--conference`, `--classification`, `--id`, `--team`, `--status`, `--venue` |
 | `fbs teams` | `--conference`, `--year`, `--name`, `--classification`, `--city`, `--state`, `--min-capacity`, `--max-capacity` |
 | `fbs teams fbs` | `--year`, `--name`, `--conference`, `--city`, `--state`, `--min-capacity`, `--max-capacity` |
@@ -205,3 +205,5 @@ Use `fbs venues --id N` for an exact numeric venue ID. IDs accept non-negative s
 Use `fbs venues --country-code US --timezone America/New_York` to select venues by the provider country code and timezone. Each filter is an exact case-insensitive match after trimming input whitespace; blank inputs fail before fetching. Values are matched as reported, without resolving timezone aliases. Both filters intersect with ID and other venue filters after one query-free `/venues` GET. Missing fields fail an active filter. YAML records `filters.country_code`, `filters.timezone` and the matching count, preserving provider values and row order.
 
 Use `fbs scoreboard --id 401000001` to select one exact provider game ID from the current scoreboard. The ID is a non-negative safe integer, including zero, and combines with team, status and venue filters. It appears in `filters.id` and stays out of the single `/scoreboard` query, which retains conference and classification scopes. Invalid IDs fail before fetching; an ID missing from the scoreboard returns an empty list. Game values, betting precision and provider order are preserved.
+
+Use `fbs calendar --year 2026 --from-date 2026-08-27 --to-date 2026-09-03` to select weeks by their reported start date. Bounds are optional and inclusive YYYY-MM-DD dates; matching uses the date prefix of `start_date` without timezone conversion, not game dates or week overlap. Invalid or reversed bounds fail before fetching. Missing or unrecognized start dates fail an active date filter. Date bounds intersect with week and season-type filters after one year-only `/calendar` request. YAML records `filters.from_date`, `filters.to_date` and the matching count, preserving provider order and values.
