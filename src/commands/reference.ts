@@ -318,6 +318,8 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
   const scoreboard = program
     .command("scoreboard")
     .description("Retrieve the current college football scoreboard")
+    .option("--from-date <date>", "Local filter: reported start date on or after YYYY-MM-DD (inclusive)", parseDate)
+    .option("--to-date <date>", "Local filter: reported start date on or before YYYY-MM-DD (inclusive)", parseDate)
     .option("--team-id <number>", "Local filter: exact home or away team ID (non-negative safe integer)", parseNonNegativeInteger)
     .option("--neutral-site <boolean>", "Local filter: reported neutral-site flag", parseBoolean)
     .option("--conference-game <boolean>", "Local filter: reported conference-game flag", parseBoolean)
@@ -334,13 +336,14 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
       "\nThis endpoint may require an eligible CFBD subscription tier.\n\nExamples:\n  fbs scoreboard\n  fbs scoreboard --classification fbs --conference ACC\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { id, teamId, team, status, venue, neutralSite, conferenceGame, ...options } = suppliedOptions<
-        Partial<ScoreboardQuery> & { id?: number; teamId?: number; team?: string; status?: string; venue?: string; neutralSite?: boolean; conferenceGame?: boolean }
+      const { id, teamId, team, status, venue, neutralSite, conferenceGame, fromDate, toDate, ...options } = suppliedOptions<
+        Partial<ScoreboardQuery> & { id?: number; teamId?: number; team?: string; status?: string; venue?: string; neutralSite?: boolean; conferenceGame?: boolean; fromDate?: string; toDate?: string }
       >(command);
-      const filters = localFilters({ id, teamId, team, status, venue, neutralSite, conferenceGame });
+      const filters = localFilters({ id, teamId, team, status, venue, neutralSite, conferenceGame, fromDate, toDate });
       const rawQuery = buildScoreboardQuery(options);
 
       await withCommandContext("scoreboard", rawQuery, async () => {
+        validateDateRange(fromDate, toDate);
         const query = validateScoreboardQuery(rawQuery);
         await runEndpoint(runtime, {
           command: "scoreboard",
@@ -353,16 +356,22 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
           filter: (rows) =>
             filterRows(
               rows,
-              (row) =>
-                (id === undefined || row.id === id) &&
-                (teamId === undefined || valueAt(row, "home.id") === teamId || valueAt(row, "away.id") === teamId) &&
-                booleanMatches(row.neutral_site, neutralSite) &&
-                booleanMatches(row.conference_game, conferenceGame) &&
-                (filters?.team === undefined ||
-                  stringMatches(valueAt(row, "home.team"), filters.team as string) ||
-                  stringMatches(valueAt(row, "away.team"), filters.team as string)) &&
-                stringMatches(valueAt(row, "status"), filters?.status as string | undefined) &&
-                stringMatches(valueAt(row, "venue.name", "venue"), filters?.venue as string | undefined),
+              (row) => {
+                const startDate = row.start_date;
+                const date = typeof startDate === "string" && /^\d{4}-\d{2}-\d{2}(?:T|$)/u.test(startDate)
+                  ? startDate.slice(0, 10) : undefined;
+                return (fromDate === undefined || (date !== undefined && date >= fromDate)) &&
+                  (toDate === undefined || (date !== undefined && date <= toDate)) &&
+                  (id === undefined || row.id === id) &&
+                  (teamId === undefined || valueAt(row, "home.id") === teamId || valueAt(row, "away.id") === teamId) &&
+                  booleanMatches(row.neutral_site, neutralSite) &&
+                  booleanMatches(row.conference_game, conferenceGame) &&
+                  (filters?.team === undefined ||
+                    stringMatches(valueAt(row, "home.team"), filters.team as string) ||
+                    stringMatches(valueAt(row, "away.team"), filters.team as string)) &&
+                  stringMatches(valueAt(row, "status"), filters?.status as string | undefined) &&
+                  stringMatches(valueAt(row, "venue.name", "venue"), filters?.venue as string | undefined);
+              },
             ),
         });
       });
