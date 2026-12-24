@@ -5,7 +5,7 @@ import { runCli } from "../src/index";
 
 const dates = ["2026-08-20T00:00:00Z", "2026-08-27T23:00:00-04:00",
   "2026-09-03T00:00:00Z", "unknown", undefined];
-const rows = dates.map((startDate, id) => ({id, startDate,
+const rows = dates.map((startDate, id) => ({id, startDate, period: id,
   homeTeam: {id: 0, name: "Home"}, awayTeam: {id: 3, name: "Away"},
   neutralSite: false, conferenceGame: true, status: "scheduled",
   betting: {spread: -3.123456789}}));
@@ -18,6 +18,15 @@ async function invoke(flags: string[]) {
     io: {stdout: v => { stdout += v; }, stderr: v => { stderr += v; }}});
   return {exitCode, stdout, stderr, calls};
 }
+
+test("scoreboard date and reported period bounds intersect after one scoped request", async () => {
+  const r = await invoke(["--from-date=2026-08-27", "--to-date=2026-09-03", "--min-period=1", "--max-period=1", "--conference=ACC"]);
+  expect(r.exitCode).toBe(0); expect(r.stderr).toBe("");
+  expect(r.calls).toEqual([[{ conference: "ACC" }]]);
+  const d = parse(r.stdout);
+  expect(d.scoreboard.map((g: { id: number }) => g.id)).toEqual([1]);
+  expect(d.filters).toEqual({ from_date: "2026-08-27", to_date: "2026-09-03", min_period: 1, max_period: 1 });
+});
 
 for (const [flags, expected] of [
   [["--from-date=2026-08-27"], [1, 2]],
