@@ -19,7 +19,7 @@ PROE, player, and adjusted-rank analysis.
 | `fbs info usage` | `--api`, `--days`, `--limit` |
 | `fbs conferences` | `--id`, `--classification`, `--name`, `--abbreviation` |
 | `fbs talent` | `--year`, `--team`, `--min-talent`, `--max-talent` |
-| `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--id`, `--name`, `--city`, `--state`, `--country-code`, `--timezone`, `--dome`, `--grass`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
+| `fbs venues` | `--min-latitude`, `--max-latitude`, `--min-longitude`, `--max-longitude`, `--id`, `--name`, `--city`, `--state`, `--country-code`, `--timezone`, `--dome`, `--grass`, `--min-elevation`, `--max-elevation`, `--min-construction-year`, `--max-construction-year`, `--min-capacity`, `--max-capacity` |
 | `fbs records` | `--year`, `--team`, `--conference`, `--min-wins`, `--max-wins`, `--min-losses`, `--max-losses` |
 | `fbs calendar` | `--year`, `--season-type`, `--min-week`, `--max-week`, `--from-date`, `--to-date` |
 | `fbs scoreboard` | `--conference`, `--classification`, `--id`, `--team-id`, `--team`, `--status`, `--venue`, `--neutral-site`, `--conference-game` |
@@ -211,3 +211,5 @@ Use `fbs calendar --year 2026 --from-date 2026-08-27 --to-date 2026-09-03` to se
 Use `fbs scoreboard --neutral-site true --conference-game false` to filter the reported game-context flags locally. Each option requires `true` or `false`; missing flags match neither value when filtered. Both intersect with existing local filters after the single conference/classification-scoped `/scoreboard` request. YAML records `filters.neutral_site` and `filters.conference_game`, including false, and the matching count. Provider order, game values and betting precision are preserved.
 
 Use `fbs scoreboard --team-id N` to find games where either reported home or away team ID equals N. IDs accept non-negative safe integers, including zero; invalid values fail before fetching. The local filter intersects with game ID, game context and existing filters after one conference/classification-scoped `/scoreboard` request. Missing IDs fail an active filter. YAML records `filters.team_id` and the matching count, retaining provider order, game values and betting precision.
+
+`fbs venues --min-elevation 5000 --max-elevation 6000` filters reported elevation in provider units, with inclusive finite bounds. Negative and fractional bounds are allowed; reversed bounds fail before fetching. CFBD reports elevation as a string: only finite signed decimal strings match an active bound, with surrounding whitespace ignored for comparison. Missing, blank, unit-suffixed, exponent and hexadecimal values do not match. YAML preserves the original elevation string. Bounds intersect with other venue filters after one query-free GET and appear in `filters`; no unit conversion is applied.

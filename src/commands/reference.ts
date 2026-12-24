@@ -126,6 +126,12 @@ function registerTalentCommand(program: Command, runtime: CommandRuntime): void 
   talent.allowExcessArguments(false);
 }
 
+function decimalElevation(value: unknown): number | undefined {
+  if (typeof value !== "string" || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(value.trim())) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function registerVenuesCommand(program: Command, runtime: CommandRuntime): void {
   const venues = program
     .command("venues")
@@ -142,6 +148,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
     .option("--timezone <value>", "Local filter: exact case-insensitive provider timezone")
     .option("--dome <boolean>", "Local filter: dome", parseBoolean)
     .option("--grass <boolean>", "Local filter: grass", parseBoolean)
+    .option("--min-elevation <number>", "Local filter: minimum reported elevation (inclusive, provider units)", parseNumber)
+    .option("--max-elevation <number>", "Local filter: maximum reported elevation (inclusive, provider units)", parseNumber)
     .option("--min-construction-year <number>", "Local filter: minimum construction year (inclusive)", parseNonNegativeInteger)
     .option("--max-construction-year <number>", "Local filter: maximum construction year (inclusive)", parseNonNegativeInteger)
     .option("--min-capacity <number>", "Local filter: minimum seating capacity (inclusive)", parseNonNegativeInteger)
@@ -161,6 +169,8 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
         timezone?: string;
         dome?: boolean;
         grass?: boolean;
+        minElevation?: number;
+        maxElevation?: number;
         minConstructionYear?: number;
         maxConstructionYear?: number;
         minCapacity?: number;
@@ -182,6 +192,7 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
           }
           validateOrderedRange(minimum, maximum, `min-${axis}`, `max-${axis}`);
         }
+        validateOrderedRange(options.minElevation, options.maxElevation, "min-elevation", "max-elevation");
         validateOrderedRange(options.minConstructionYear, options.maxConstructionYear, "min-construction-year", "max-construction-year");
         validateOrderedRange(options.minCapacity, options.maxCapacity, "min-capacity", "max-capacity");
         const query = validateNoQuery(rawQuery);
@@ -210,6 +221,7 @@ function registerVenuesCommand(program: Command, runtime: CommandRuntime): void 
                 booleanMatches(valueAt(row, "grass"), filters?.grass as boolean | undefined) &&
                 numberMatches(valueAt(row, "latitude"), options.minLatitude, options.maxLatitude) &&
                 numberMatches(valueAt(row, "longitude"), options.minLongitude, options.maxLongitude) &&
+                numberMatches(decimalElevation(row.elevation), options.minElevation, options.maxElevation) &&
                 numberMatches(valueAt(row, "construction_year"), options.minConstructionYear, options.maxConstructionYear) &&
                 numberMatches(valueAt(row, "capacity"), options.minCapacity, options.maxCapacity),
             ),
