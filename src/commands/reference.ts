@@ -318,6 +318,10 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
   const scoreboard = program
     .command("scoreboard")
     .description("Retrieve the current college football scoreboard")
+    .option("--min-home-points <number>", "Local filter: minimum reported home points (inclusive)", parseNonNegativeInteger)
+    .option("--max-home-points <number>", "Local filter: maximum reported home points (inclusive)", parseNonNegativeInteger)
+    .option("--min-away-points <number>", "Local filter: minimum reported away points (inclusive)", parseNonNegativeInteger)
+    .option("--max-away-points <number>", "Local filter: maximum reported away points (inclusive)", parseNonNegativeInteger)
     .option("--min-period <number>", "Local filter: minimum reported period (inclusive, non-negative safe integer)", parseNonNegativeInteger)
     .option("--max-period <number>", "Local filter: maximum reported period (inclusive, non-negative safe integer)", parseNonNegativeInteger)
     .option("--from-date <date>", "Local filter: reported start date on or after YYYY-MM-DD (inclusive)", parseDate)
@@ -338,14 +342,16 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
       "\nThis endpoint may require an eligible CFBD subscription tier.\n\nExamples:\n  fbs scoreboard\n  fbs scoreboard --classification fbs --conference ACC\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { id, teamId, team, status, venue, neutralSite, conferenceGame, fromDate, toDate, minPeriod, maxPeriod, ...options } = suppliedOptions<
-        Partial<ScoreboardQuery> & { id?: number; teamId?: number; team?: string; status?: string; venue?: string; neutralSite?: boolean; conferenceGame?: boolean; fromDate?: string; toDate?: string; minPeriod?: number; maxPeriod?: number }
+      const { id, teamId, team, status, venue, neutralSite, conferenceGame, fromDate, toDate, minPeriod, maxPeriod, minHomePoints, maxHomePoints, minAwayPoints, maxAwayPoints, ...options } = suppliedOptions<
+        Partial<ScoreboardQuery> & { id?: number; teamId?: number; team?: string; status?: string; venue?: string; neutralSite?: boolean; conferenceGame?: boolean; fromDate?: string; toDate?: string; minPeriod?: number; maxPeriod?: number; minHomePoints?: number; maxHomePoints?: number; minAwayPoints?: number; maxAwayPoints?: number }
       >(command);
-      const filters = localFilters({ id, teamId, team, status, venue, neutralSite, conferenceGame, fromDate, toDate, minPeriod, maxPeriod });
+      const filters = localFilters({ id, teamId, team, status, venue, neutralSite, conferenceGame, fromDate, toDate, minPeriod, maxPeriod, minHomePoints, maxHomePoints, minAwayPoints, maxAwayPoints });
       const rawQuery = buildScoreboardQuery(options);
 
       await withCommandContext("scoreboard", rawQuery, async () => {
         validateDateRange(fromDate, toDate);
+        validateOrderedRange(minHomePoints, maxHomePoints, "min-home-points", "max-home-points");
+        validateOrderedRange(minAwayPoints, maxAwayPoints, "min-away-points", "max-away-points");
         validateOrderedRange(minPeriod, maxPeriod, "min-period", "max-period");
         const query = validateScoreboardQuery(rawQuery);
         await runEndpoint(runtime, {
@@ -370,6 +376,8 @@ function registerScoreboardCommand(program: Command, runtime: CommandRuntime): v
                   booleanMatches(row.neutral_site, neutralSite) &&
                   booleanMatches(row.conference_game, conferenceGame) &&
                   numberMatches(row.period, minPeriod, maxPeriod) &&
+                  numberMatches(valueAt(row, "home.points"), minHomePoints, maxHomePoints) &&
+                  numberMatches(valueAt(row, "away.points"), minAwayPoints, maxAwayPoints) &&
                   (filters?.team === undefined ||
                     stringMatches(valueAt(row, "home.team"), filters.team as string) ||
                     stringMatches(valueAt(row, "away.team"), filters.team as string)) &&
