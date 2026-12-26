@@ -133,7 +133,9 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
     .option("--indoors <boolean>", "Local filter: game played indoors", parseBoolean)
     .option("--weather-condition <value>", "Local filter: weather condition")
     .option("--min-temperature <number>", "Local filter: minimum temperature", parseNumber)
-    .option("--max-temperature <number>", "Local filter: maximum temperature", parseNumber);
+    .option("--max-temperature <number>", "Local filter: maximum temperature", parseNumber)
+    .option("--min-wind-speed <number>", "Local filter: minimum reported wind speed in mph (inclusive)", parseNumber)
+    .option("--max-wind-speed <number>", "Local filter: maximum reported wind speed in mph (inclusive)", parseNumber);
 
   addSeasonTypeOption(weather);
   addClassificationOption(weather);
@@ -148,6 +150,8 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
         weatherCondition,
         minTemperature,
         maxTemperature,
+        minWindSpeed,
+        maxWindSpeed,
         ...options
       } = suppliedLeafOptions<
         Partial<WeatherQuery> & {
@@ -155,14 +159,19 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
           weatherCondition?: string;
           minTemperature?: number;
           maxTemperature?: number;
+          minWindSpeed?: number;
+          maxWindSpeed?: number;
         }
       >(command);
       validateOrderedRange(minTemperature, maxTemperature, "min-temperature", "max-temperature");
+      validateOrderedRange(minWindSpeed, maxWindSpeed, "min-wind-speed", "max-wind-speed");
       const filters = localFilters({
         indoors,
         weatherCondition,
         minTemperature,
         maxTemperature,
+        minWindSpeed,
+        maxWindSpeed,
       });
       const rawQuery = buildWeatherQuery(options);
 
@@ -189,7 +198,8 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
                   valueAt(row, "conditions.temperature_f"),
                   filters?.minTemperature as number | undefined,
                   filters?.maxTemperature as number | undefined,
-                ),
+                ) &&
+                numberMatches(valueAt(row, "conditions.wind_speed_mph"), minWindSpeed, maxWindSpeed),
             ),
         });
       });
