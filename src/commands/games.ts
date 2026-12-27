@@ -135,7 +135,9 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
     .option("--min-temperature <number>", "Local filter: minimum temperature", parseNumber)
     .option("--max-temperature <number>", "Local filter: maximum temperature", parseNumber)
     .option("--min-wind-speed <number>", "Local filter: minimum reported wind speed in mph (inclusive)", parseNumber)
-    .option("--max-wind-speed <number>", "Local filter: maximum reported wind speed in mph (inclusive)", parseNumber);
+    .option("--max-wind-speed <number>", "Local filter: maximum reported wind speed in mph (inclusive)", parseNumber)
+    .option("--min-humidity <number>", "Local filter: minimum reported humidity in percent (inclusive)", parseNumber)
+    .option("--max-humidity <number>", "Local filter: maximum reported humidity in percent (inclusive)", parseNumber);
 
   addSeasonTypeOption(weather);
   addClassificationOption(weather);
@@ -152,6 +154,8 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
         maxTemperature,
         minWindSpeed,
         maxWindSpeed,
+        minHumidity,
+        maxHumidity,
         ...options
       } = suppliedLeafOptions<
         Partial<WeatherQuery> & {
@@ -161,10 +165,13 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
           maxTemperature?: number;
           minWindSpeed?: number;
           maxWindSpeed?: number;
+          minHumidity?: number;
+          maxHumidity?: number;
         }
       >(command);
       validateOrderedRange(minTemperature, maxTemperature, "min-temperature", "max-temperature");
       validateOrderedRange(minWindSpeed, maxWindSpeed, "min-wind-speed", "max-wind-speed");
+      validateOrderedRange(minHumidity, maxHumidity, "min-humidity", "max-humidity");
       const filters = localFilters({
         indoors,
         weatherCondition,
@@ -172,6 +179,8 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
         maxTemperature,
         minWindSpeed,
         maxWindSpeed,
+        minHumidity,
+        maxHumidity,
       });
       const rawQuery = buildWeatherQuery(options);
 
@@ -199,7 +208,8 @@ function registerGameWeatherCommand(games: Command, runtime: CommandRuntime): vo
                   filters?.minTemperature as number | undefined,
                   filters?.maxTemperature as number | undefined,
                 ) &&
-                numberMatches(valueAt(row, "conditions.wind_speed_mph"), minWindSpeed, maxWindSpeed),
+                numberMatches(valueAt(row, "conditions.wind_speed_mph"), minWindSpeed, maxWindSpeed) &&
+                numberMatches(valueAt(row, "conditions.humidity_percent"), minHumidity, maxHumidity),
             ),
         });
       });
