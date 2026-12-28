@@ -20,6 +20,7 @@ import {
   validateMediaQuery,
 } from "../cfbd/query-builders-reference";
 import { asReferenceCfbdApi } from "../cfbd/api-reference";
+import { QueryValidationError } from "../errors";
 import type { CommandRuntime } from "../runtime";
 import { runEndpoint } from "../runtime";
 import { transformGames } from "../transformers/games.ts";
@@ -240,6 +241,9 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
         outlet?: string;
         id?: number;
       }>(command);
+      if (id !== undefined && (!Number.isSafeInteger(id) || id < 0)) {
+        throw new QueryValidationError("id must be a non-negative safe integer.");
+      }
       const filters = localFilters({ outlet, id });
       const rawQuery = buildMediaQuery(options);
 

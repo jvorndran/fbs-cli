@@ -65,3 +65,24 @@ test("media ID keeps provider scopes and required year and documents its local b
   expect(help).toContain("--id");
   expect(help).toContain("Local filter: exact numeric game ID");
 });
+
+test("media validates inherited IDs before fetching and keeps leaf precedence", async () => {
+  const invalid = await invokeMedia(["--year", "2026"], mediaRows, ["--id", "-1"]);
+  expect(invalid.exitCode).toBe(2);
+  expect(invalid.stdout).toBe("");
+  expect(invalid.requests).toEqual([]);
+  expect(parse(invalid.stderr).error.code).toBe("invalid_query");
+
+  for (const [id, indices] of [["0", [3]], ["401", [0, 2]]] as const) {
+    const result = await invokeMedia(["--outlet", id === "0" ? "[Local].*" : "ESPN"], mediaRows,
+      ["--year", "2026", "--week", "0", "--id", id]);
+    expect(result.exitCode).toBe(0);
+    expect(result.requests).toEqual([{ year: 2026, week: 0 }]);
+    expect(parse(result.stdout).filters.id).toBe(Number(id));
+    expect(parse(result.stdout).media).toEqual(transformGameMedia(indices.map(index => mediaRows[index]!)));
+  }
+  const override = await invokeMedia(["--year", "2026", "--id", "401"], mediaRows, ["--id", "-1"]);
+  expect(override.exitCode).toBe(0);
+  expect(parse(override.stdout).count).toBe(2);
+  expect(parse(override.stdout).filters.id).toBe(401);
+});

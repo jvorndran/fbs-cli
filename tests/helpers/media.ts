@@ -18,11 +18,11 @@ export const mediaRows: GameMedia[] = [
     awayConference: null, mediaType: "web", outlet: "[Local].*" },
 ];
 
-export async function invokeMedia(flags: string[], rows = mediaRows) {
+export async function invokeMedia(flags: string[], rows = mediaRows, parentFlags: string[] = []) {
   const requests: unknown[] = [];
   const mock = await createMockApi({ async media(query) { requests.push(query); return rows; } });
   let stdout = "", stderr = "";
-  const exitCode = await runCli(["games", "media", ...flags], {
+  const exitCode = await runCli(["games", ...parentFlags, "media", ...flags], {
     api: mock.api, environment: {},
     io: { stdout: (value) => { stdout += value; }, stderr: (value) => { stderr += value; } },
   });
