@@ -41,6 +41,7 @@ import {
   localFilters,
   numberMatches,
   parseBoolean,
+  parseNonNegativeInteger,
   parseNumber,
   stringMatches,
   validateOrderedRange,
@@ -211,6 +212,7 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
   const media = games
     .command("media")
     .description("Retrieve broadcast and streaming listings for games")
+    .option("--id <number>", "Local filter: exact numeric game ID", parseNonNegativeInteger)
     .option("--outlet <name>", "Local filter: exact case-insensitive outlet name")
     .option("--year <number>", "Season year (required)", parseInteger)
     .option("--week <number>", "Week, including 0", parseInteger)
@@ -234,8 +236,11 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
       "\n--year is required.\n\nExamples:\n  fbs games media --year 2026\n  fbs games media --year 2026 --week 1 --team \"Florida State\" --media-type tv\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const { outlet, ...options } = suppliedLeafOptions<Partial<MediaQuery> & { outlet?: string }>(command);
-      const filters = localFilters({ outlet });
+      const { outlet, id, ...options } = suppliedLeafOptions<Partial<MediaQuery> & {
+        outlet?: string;
+        id?: number;
+      }>(command);
+      const filters = localFilters({ outlet, id });
       const rawQuery = buildMediaQuery(options);
 
       await withCommandContext("games media", rawQuery, async () => {
@@ -249,7 +254,8 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
           transform: transformGameMedia,
           ...(filters === undefined ? {} : { filters }),
           filter: (rows) => filterRows(rows, (row) =>
-            stringMatches(valueAt(row, "outlet"), filters?.outlet as string | undefined)),
+            stringMatches(valueAt(row, "outlet"), filters?.outlet as string | undefined) &&
+            (id === undefined || valueAt(row, "id") === id)),
         });
       });
     })

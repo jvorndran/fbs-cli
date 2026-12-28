@@ -41,7 +41,7 @@ For historical ATS cohorts, use `teams ats --year YEAR --min-games 10 --min-avg-
 | `fbs games teams` | `--id`, `--year`, `--week`, `--team`, `--conference`, `--season-type`, `--classification` |
 | `fbs games players` | `--id`, `--year`, `--week`, `--team`, `--conference`, `--category`, `--season-type`, `--classification` |
 | `fbs games weather` | `--game-id`, `--year`, `--week`, `--team`, `--conference`, `--season-type`, `--classification`, `--indoors`, `--weather-condition`, `--min-temperature`, `--max-temperature`, `--min-wind-speed`, `--max-wind-speed` |
-| `fbs games media` | `--outlet`, `--year`, `--week`, `--team`, `--conference`, `--media-type`, `--season-type`, `--classification` |
+| `fbs games media` | `--id`, `--outlet`, `--year`, `--week`, `--team`, `--conference`, `--media-type`, `--season-type`, `--classification` |
 | `fbs lines` | `--game-id`, `--year`, `--week`, `--season-type`, `--team`, `--home`, `--away`, `--conference`, `--provider` |
 | `fbs game box advanced` | `--id`, `--team`, `--player`, `--position` |
 | `fbs live plays` | `--game-id`, `--team`, `--period`, `--play-type`, `--scoring`, `--success`, `--rush-pass`, `--garbage-time` |
@@ -223,3 +223,5 @@ Use `fbs scoreboard --min-home-points 14 --max-away-points 7` to filter reported
 Use `fbs games weather --year 2026 --min-wind-speed 10 --max-wind-speed 20` to select reported wind speeds in mph. Both bounds accept finite numbers, including zero and fractions, and are inclusive. Reversed bounds fail before fetching. Missing speeds fail an active bound. The bounds combine with the existing local conditions after one request using the supplied provider scopes; they stay out of the provider query and appear in YAML `filters`. Order, reported speeds and other provider measurements retain their precision.
 
 Use `fbs games media --year 2026 --outlet ESPN` to select an exact case-insensitive broadcast outlet. Surrounding filter whitespace is trimmed; substrings and patterns are literal names. Missing outlets fail an active filter. `--year` remains required and provider scopes such as `--week`, `--team` and `--media-type` still apply to the single GET. The local name appears in `filters.outlet` and stays out of `query`; record order and provider values are preserved.
+
+Use `fbs games media --year 2026 --id 401752731` to keep every broadcast listing for one exact numeric game ID. `--id` is a local non-negative safe integer, including zero; invalid values fail before fetching. It intersects with `--outlet` and the provider scopes after the single GET, and `--year` remains required. YAML records the local ID in `filters.id`; rows with missing or nonnumeric IDs fail an active ID filter.
