@@ -211,6 +211,7 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
   const media = games
     .command("media")
     .description("Retrieve broadcast and streaming listings for games")
+    .option("--outlet <name>", "Local filter: exact case-insensitive outlet name")
     .option("--year <number>", "Season year (required)", parseInteger)
     .option("--week <number>", "Week, including 0", parseInteger)
     .option("--team <name>", "Either participating team")
@@ -233,7 +234,8 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
       "\n--year is required.\n\nExamples:\n  fbs games media --year 2026\n  fbs games media --year 2026 --week 1 --team \"Florida State\" --media-type tv\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const options = suppliedLeafOptions<Partial<MediaQuery>>(command);
+      const { outlet, ...options } = suppliedLeafOptions<Partial<MediaQuery> & { outlet?: string }>(command);
+      const filters = localFilters({ outlet });
       const rawQuery = buildMediaQuery(options);
 
       await withCommandContext("games media", rawQuery, async () => {
@@ -245,6 +247,9 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
           resultKey: "media",
           request: (api) => asReferenceCfbdApi(api).media(query),
           transform: transformGameMedia,
+          ...(filters === undefined ? {} : { filters }),
+          filter: (rows) => filterRows(rows, (row) =>
+            stringMatches(valueAt(row, "outlet"), filters?.outlet as string | undefined)),
         });
       });
     })
