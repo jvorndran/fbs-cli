@@ -37,7 +37,7 @@ For historical ATS cohorts, use `teams ats --year YEAR --min-games 10 --min-avg-
 
 | Command | Filters |
 |---|---|
-| `fbs games` | `--id`, `--year`, `--week`, `--team`, `--home`, `--away`, `--conference`, `--season-type`, `--classification`, `--competition`, `--round`, `--completed`, `--neutral-site`, `--conference-game`, `--venue` |
+| `fbs games` | `--id`, `--year`, `--week`, `--team`, `--home`, `--away`, `--conference`, `--season-type`, `--classification`, `--competition`, `--round`, `--completed`, `--neutral-site`, `--conference-game`, `--venue`, `--min-attendance`, `--max-attendance` |
 | `fbs games teams` | `--id`, `--year`, `--week`, `--team`, `--conference`, `--season-type`, `--classification` |
 | `fbs games players` | `--id`, `--year`, `--week`, `--team`, `--conference`, `--category`, `--season-type`, `--classification` |
 | `fbs games weather` | `--game-id`, `--year`, `--week`, `--team`, `--conference`, `--season-type`, `--classification`, `--indoors`, `--weather-condition`, `--min-temperature`, `--max-temperature`, `--min-wind-speed`, `--max-wind-speed` |
@@ -221,3 +221,5 @@ Use `fbs scoreboard --min-period 3 --max-period 4` to select games by the report
 Use `fbs scoreboard --min-home-points 14 --max-away-points 7` to filter reported home and away points. Each side supports inclusive `--min-` and `--max-` bounds as non-negative safe integers, including zero. Invalid or reversed ranges fail before fetching. Missing points fail an active bound for that side. The bounds intersect with existing local filters after one conference/classification-scoped GET. YAML echoes supplied bounds in `filters` and the matching `count`, preserving provider order and values.
 
 Use `fbs games weather --year 2026 --min-wind-speed 10 --max-wind-speed 20` to select reported wind speeds in mph. Both bounds accept finite numbers, including zero and fractions, and are inclusive. Reversed bounds fail before fetching. Missing speeds fail an active bound. The bounds combine with the existing local conditions after one request using the supplied provider scopes; they stay out of the provider query and appear in YAML `filters`. Order, reported speeds and other provider measurements retain their precision.
+
+Use `fbs games --year 2026 --min-attendance 50000` to select reported attendance locally. `--min-attendance` and `--max-attendance` are inclusive non-negative safe integers; either bound can be used alone, and reversed bounds fail before fetching. An active bound excludes missing attendance and preserves reported zero. The bounds intersect with existing local filters after one scoped GET, appear in `filters`, and stay out of the provider query. Record order and provider values are preserved.

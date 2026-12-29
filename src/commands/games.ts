@@ -41,6 +41,7 @@ import {
   localFilters,
   numberMatches,
   parseBoolean,
+  parseNonNegativeInteger,
   parseNumber,
   stringMatches,
   validateOrderedRange,
@@ -265,7 +266,9 @@ export function registerGamesCommand(program: Command, runtime: CommandRuntime):
     .option("--completed <boolean>", "Local filter: completed games", parseBoolean)
     .option("--neutral-site <boolean>", "Local filter: neutral-site games", parseBoolean)
     .option("--conference-game <boolean>", "Local filter: conference games", parseBoolean)
-    .option("--venue <value>", "Local filter: venue name");
+    .option("--venue <value>", "Local filter: venue name")
+    .option("--min-attendance <number>", "Local filter: minimum reported attendance (inclusive)", parseNonNegativeInteger)
+    .option("--max-attendance <number>", "Local filter: maximum reported attendance (inclusive)", parseNonNegativeInteger);
 
   addSeasonTypeOption(games);
   addClassificationOption(games);
@@ -281,6 +284,8 @@ export function registerGamesCommand(program: Command, runtime: CommandRuntime):
         neutralSite,
         conferenceGame,
         venue,
+        minAttendance,
+        maxAttendance,
         ...options
       } = suppliedOptions<
         Partial<GamesQuery> & {
@@ -288,9 +293,12 @@ export function registerGamesCommand(program: Command, runtime: CommandRuntime):
           neutralSite?: boolean;
           conferenceGame?: boolean;
           venue?: string;
+          minAttendance?: number;
+          maxAttendance?: number;
         }
       >(command);
-      const filters = localFilters({ completed, neutralSite, conferenceGame, venue });
+      validateOrderedRange(minAttendance, maxAttendance, "min-attendance", "max-attendance");
+      const filters = localFilters({ completed, neutralSite, conferenceGame, venue, minAttendance, maxAttendance });
       const rawQuery = buildGamesQuery(options);
 
       await withCommandContext("games", rawQuery, async () => {
@@ -313,7 +321,8 @@ export function registerGamesCommand(program: Command, runtime: CommandRuntime):
                   valueAt(row, "conference_game"),
                   filters?.conferenceGame as boolean | undefined,
                 ) &&
-                stringMatches(valueAt(row, "venue"), filters?.venue as string | undefined),
+                stringMatches(valueAt(row, "venue"), filters?.venue as string | undefined) &&
+                numberMatches(valueAt(row, "attendance"), minAttendance, maxAttendance),
             ),
         });
       });
