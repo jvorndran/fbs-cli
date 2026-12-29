@@ -20,6 +20,7 @@ import {
   validateMediaQuery,
 } from "../cfbd/query-builders-reference";
 import { asReferenceCfbdApi } from "../cfbd/api-reference";
+import { QueryValidationError } from "../errors";
 import type { CommandRuntime } from "../runtime";
 import { runEndpoint } from "../runtime";
 import { transformGames } from "../transformers/games.ts";
@@ -41,6 +42,7 @@ import {
   localFilters,
   numberMatches,
   parseBoolean,
+  parseNonNegativeInteger,
   parseNumber,
   stringMatches,
   validateOrderedRange,
@@ -241,6 +243,8 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
   const media = games
     .command("media")
     .description("Retrieve broadcast and streaming listings for games")
+    .option("--id <number>", "Local filter: exact numeric game ID", parseNonNegativeInteger)
+    .option("--outlet <name>", "Local filter: exact case-insensitive outlet name")
     .option("--year <number>", "Season year (required)", parseInteger)
     .option("--week <number>", "Week, including 0", parseInteger)
     .option("--team <name>", "Either participating team")
@@ -263,7 +267,14 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
       "\n--year is required.\n\nExamples:\n  fbs games media --year 2026\n  fbs games media --year 2026 --week 1 --team \"Florida State\" --media-type tv\n",
     )
     .action(async (_options: unknown, command: Command) => {
-      const options = suppliedLeafOptions<Partial<MediaQuery>>(command);
+      const { outlet, id, ...options } = suppliedLeafOptions<Partial<MediaQuery> & {
+        outlet?: string;
+        id?: number;
+      }>(command);
+      if (id !== undefined && (!Number.isSafeInteger(id) || id < 0)) {
+        throw new QueryValidationError("id must be a non-negative safe integer.");
+      }
+      const filters = localFilters({ outlet, id });
       const rawQuery = buildMediaQuery(options);
 
       await withCommandContext("games media", rawQuery, async () => {
@@ -275,6 +286,10 @@ function registerGameMediaCommand(games: Command, runtime: CommandRuntime): void
           resultKey: "media",
           request: (api) => asReferenceCfbdApi(api).media(query),
           transform: transformGameMedia,
+          ...(filters === undefined ? {} : { filters }),
+          filter: (rows) => filterRows(rows, (row) =>
+            stringMatches(valueAt(row, "outlet"), filters?.outlet as string | undefined) &&
+            (id === undefined || valueAt(row, "id") === id)),
         });
       });
     })
