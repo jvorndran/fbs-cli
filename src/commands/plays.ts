@@ -156,6 +156,8 @@ export function registerPlaysCommand(program: Command, runtime: CommandRuntime):
     .option("--period <number>", "Local filter: period", parseNonNegativeInteger)
     .option("--down <number>", "Local filter: down", parseNonNegativeInteger)
     .option("--scoring <boolean>", "Local filter: scoring plays", parseBoolean)
+    .option("--min-distance <number>", "Local filter: minimum reported distance to gain (inclusive)", parseNonNegativeInteger)
+    .option("--max-distance <number>", "Local filter: maximum reported distance to gain (inclusive)", parseNonNegativeInteger)
     .option("--min-yards-gained <number>", "Local filter: minimum yards gained", parseNumber)
     .option("--max-yards-gained <number>", "Local filter: maximum yards gained", parseNumber)
     .option("--min-ppa <number>", "Local filter: minimum PPA", parseNumber)
@@ -173,6 +175,8 @@ export function registerPlaysCommand(program: Command, runtime: CommandRuntime):
         period,
         down,
         scoring,
+        minDistance,
+        maxDistance,
         minYardsGained,
         maxYardsGained,
         minPpa,
@@ -183,6 +187,8 @@ export function registerPlaysCommand(program: Command, runtime: CommandRuntime):
           period?: number;
           down?: number;
           scoring?: boolean;
+          minDistance?: number;
+          maxDistance?: number;
           minYardsGained?: number;
           maxYardsGained?: number;
           minPpa?: number;
@@ -190,11 +196,14 @@ export function registerPlaysCommand(program: Command, runtime: CommandRuntime):
         }
       >(command);
       validateOrderedRange(minYardsGained, maxYardsGained, "min-yards-gained", "max-yards-gained");
+      validateOrderedRange(minDistance, maxDistance, "min-distance", "max-distance");
       validateOrderedRange(minPpa, maxPpa, "min-ppa", "max-ppa");
       const filters = localFilters({
         period,
         down,
         scoring,
+        minDistance,
+        maxDistance,
         minYardsGained,
         maxYardsGained,
         minPpa,
@@ -219,6 +228,7 @@ export function registerPlaysCommand(program: Command, runtime: CommandRuntime):
                 (filters?.period === undefined || valueAt(row, "period") === filters.period) &&
                 (filters?.down === undefined || valueAt(row, "down") === filters.down) &&
                 booleanMatches(valueAt(row, "scoring"), filters?.scoring as boolean | undefined) &&
+                numberMatches(valueAt(row, "distance"), minDistance, maxDistance) &&
                 numberMatches(
                   valueAt(row, "yards_gained"),
                   filters?.minYardsGained as number | undefined,
