@@ -37,7 +37,7 @@ For historical ATS cohorts, use `teams ats --year YEAR --min-games 10 --min-avg-
 
 | Command | Filters |
 |---|---|
-| `fbs games` | `--id`, `--year`, `--week`, `--team`, `--home`, `--away`, `--conference`, `--season-type`, `--classification`, `--competition`, `--round`, `--completed`, `--neutral-site`, `--conference-game`, `--venue` |
+| `fbs games` | `--id`, `--year`, `--week`, `--team`, `--home`, `--away`, `--conference`, `--season-type`, `--classification`, `--competition`, `--round`, `--completed`, `--neutral-site`, `--conference-game`, `--venue`, `--min-attendance`, `--max-attendance` |
 | `fbs games teams` | `--id`, `--year`, `--week`, `--team`, `--conference`, `--season-type`, `--classification` |
 | `fbs games players` | `--id`, `--year`, `--week`, `--team`, `--conference`, `--category`, `--season-type`, `--classification` |
 | `fbs games weather` | `--game-id`, `--year`, `--week`, `--team`, `--conference`, `--season-type`, `--classification`, `--indoors`, `--weather-condition`, `--min-temperature`, `--max-temperature`, `--min-wind-speed`, `--max-wind-speed`, `--min-snowfall`, `--max-snowfall`, `--min-precipitation`, `--max-precipitation`, `--min-humidity`, `--max-humidity` |
@@ -46,7 +46,7 @@ For historical ATS cohorts, use `teams ats --year YEAR --min-games 10 --min-avg-
 | `fbs game box advanced` | `--id`, `--team`, `--player`, `--position` |
 | `fbs live plays` | `--game-id`, `--team`, `--period`, `--play-type`, `--scoring`, `--success`, `--rush-pass`, `--garbage-time` |
 | `fbs drives` | `--year`, `--week`, `--team`, `--offense`, `--defense`, `--conference`, `--offense-conference`, `--defense-conference`, `--season-type`, `--classification`, `--result`, `--scoring`, `--min-yards`, `--max-yards`, `--min-plays`, `--max-plays` |
-| `fbs plays` | `--year`, `--week`, `--team`, `--offense`, `--defense`, `--conference`, `--offense-conference`, `--defense-conference`, `--play-type`, `--season-type`, `--classification`, `--period`, `--down`, `--scoring`, `--min-yards-gained`, `--max-yards-gained`, `--min-ppa`, `--max-ppa` |
+| `fbs plays` | `--year`, `--week`, `--team`, `--offense`, `--defense`, `--conference`, `--offense-conference`, `--defense-conference`, `--play-type`, `--season-type`, `--classification`, `--period`, `--down`, `--scoring`, `--min-yards-gained`, `--max-yards-gained`, `--min-ppa`, `--max-ppa`, `--min-distance`, `--max-distance` |
 | `fbs plays stats` | `--game-id`, `--athlete-id`, `--stat-type-id`, `--year`, `--week`, `--team`, `--conference`, `--season-type`, `--period`, `--down` |
 | `fbs plays stats types` | None. |
 | `fbs plays types` | None. |
@@ -231,3 +231,7 @@ Use `fbs games weather --year 2026 --min-snowfall 0 --max-snowfall 20` to select
 `fbs drives --min-yards N --max-yards N` filters reported drive yardage locally with inclusive finite bounds. Negative and decimal yards are supported. Missing yardage fails an active bound. The bounds intersect with result and scoring filters after one scoped GET; provider values, precision and order are preserved. The bounds appear in `filters`, stay out of `query`, and require `--year`; reversed ranges fail before a request.
 
 `fbs drives --min-plays N --max-plays N` filters reported drive play counts locally with inclusive non-negative safe-integer bounds. Zero is supported; missing counts fail an active bound. Play counts intersect with yardage, result and scoring filters after one scoped GET, preserve provider values and order, and appear in `filters`. Invalid or reversed bounds fail before a request; `--year` is still required.
+
+Use `fbs games --year 2026 --min-attendance 50000` to select reported attendance locally. `--min-attendance` and `--max-attendance` are inclusive non-negative safe integers; either bound can be used alone, and reversed bounds fail before fetching. An active bound excludes missing attendance and preserves reported zero. The bounds intersect with existing local filters after one scoped GET, appear in `filters`, and stay out of the provider query. Record order and provider values are preserved.
+
+Use `fbs plays --year 2026 --week 1 --min-distance 10` to select plays by reported distance to gain. `--min-distance` and `--max-distance` are inclusive non-negative safe integers; either bound can be used alone. Invalid or reversed bounds fail before fetching. Missing distance fails an active bound; zero is preserved. Bounds intersect with existing local filters after one scoped GET, appear in `filters`, and stay out of the provider query. Distances and other provider values retain their precision and order.
